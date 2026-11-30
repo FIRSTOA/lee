@@ -274,6 +274,16 @@ function withdrawalBlock(wd){
   const S = rows.length - F - N;
   const BASE = F + S;
 
+  // 이번 주 몇 대나 빠졌는지 — 오버홀 주차와 같은 기준(일요일 시작)으로 센다.
+  const _n = new Date();
+  const _sun = new Date(_n.getFullYear(), _n.getMonth(), _n.getDate() - _n.getDay());
+  const _p = x => (x<10?'0':'')+x;
+  const WK = _sun.getFullYear()+'-'+_p(_sun.getMonth()+1)+'-'+_p(_sun.getDate());
+  const wkRows = rows.filter(r => r.ymd && r.ymd >= WK);
+  const WF = wkRows.filter(r=>r.fault && !r.noReason).length;
+  const WN = wkRows.filter(r=>r.noReason).length;
+  const WS = wkRows.length - WF - WN;
+
   // 지역별로 센다
   const map = {};
   rows.forEach(r=>{
@@ -303,21 +313,24 @@ function withdrawalBlock(wd){
   }
 
   let h = '<div class="wd-h">📦 반출 기기</div>'
-    + '<div class="wd-d">임대처에서 빠진 기기 · 「반출기기 기번 보고」 자료 '
-    + '(강원도는 수도권E, 강남은 수도권C로 합쳤습니다)</div>';
+    + '<div class="wd-d">임대처에서 빠진 기기 · 「반출기기 기번 보고」 자료 · '
+    + '큰 숫자는 <b>이번 주</b>, 작은 글씨가 전체 누계입니다</div>';
 
   h += '<div class="wd-k">'
-    + '<div class="k t"><div class="lb">전체 반출</div><div class="vv">'+rows.length+'건</div>'
-    + '<div class="sub">전체 기간</div></div>'
-    + '<div class="k f"><div class="lb">고장 반출</div><div class="vv">'+F+'건</div>'
-    + '<div class="sub">'+(BASE?('사유가 적힌 '+BASE+'건 중 <b>'+Math.round(F/BASE*100)+'%</b>'):'—')+'</div></div>'
-    + '<div class="k s"><div class="lb">단순 반출</div><div class="vv">'+S+'건</div>'
-    + '<div class="sub">계약종료 · 재계약 · 기기상향 등'+(N?(' (사유 미기재 '+N+'건 별도)'):'')+'</div></div>'
+    + '<div class="k t"><div class="lb">전체 반출</div><div class="vv">'+wkRows.length+'건</div>'
+    + '<div class="sub">이번 주 · 누계 '+rows.length+'건</div></div>'
+    + '<div class="k f"><div class="lb">고장 반출</div><div class="vv">'+WF+'건</div>'
+    + '<div class="sub">이번 주 · 누계 '+F+'건'
+    + (BASE?(' (사유 적힌 '+BASE+'건 중 <b>'+Math.round(F/BASE*100)+'%</b>)'):'')+'</div></div>'
+    + '<div class="k s"><div class="lb">단순 반출</div><div class="vv">'+WS+'건</div>'
+    + '<div class="sub">이번 주 · 누계 '+S+'건'+(N?(' · 사유 미기재 '+N+'건'):'')+'</div></div>'
     + '</div>';
 
   h += '<div class="wd-lg"><span><i class="wd-f"></i>고장 반출</span>'
     + '<span><i class="wd-s"></i>단순 반출</span><span><i class="wd-n"></i>사유 미기재</span></div>';
 
+  h += '<div class="wd-d" style="margin:2px 0 7px">지역별 — <b>전체 누계</b> 기준입니다 '
+     + '(한 주치만 보면 지역당 몇 건뿐이라 고장률이 들쭉날쭉합니다)</div>';
   h += '<table><thead><tr><th class="name">지역</th><th style="width:30%">구성</th>'
     + '<th>고장</th><th>단순</th><th>미기재</th><th>합계</th><th>고장률</th></tr></thead><tbody>';
   list.forEach(g=>{
@@ -560,7 +573,12 @@ function build(data){
     h+='<tr><td class="name">'+u.person+'</td><td>'+q+'</td>'+cells+wowCell+'<td>'+target+'</td><td><b>'+tot+'</b></td>'+avgCell+rpCell+rate+'</tr>';
   });
   h+='</tbody></table>';
-  h+=withdrawalBlock(data.withdrawal);     // 📦 반출 기기 (2026-11-27 추가)
+  // 반출 칸은 금요일 주간보고에만 넣는다 (사용자 결정 2026-11-27).
+  //   수요일 중간점검은 '목표를 얼마나 챘나'를 빠르게 보는 것이라 짧을수록 좋다.
+  //   ?wd=1 을 붙이면 아무 때나 볼 수 있고, ?wd=0 이면 뺀다.
+  const _wdq = new URLSearchParams(location.search).get('wd');
+  const _showWd = _wdq === '1' ? true : (_wdq === '0' ? false : (new Date().getDay() !== 3));
+  if (_showWd) h += withdrawalBlock(data.withdrawal);
   // 맨 아래 설명 — 한 줄에 한 가지만 적는다. 길게 이어 쓰면 줄이 아무 데서나 넘어가
   //   오른쪽 정렬과 겹쳐 들쭉날쭉해 보인다 (2026-11-27 고침).
   h+='</div><div class="foot">'
