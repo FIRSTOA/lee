@@ -40,6 +40,38 @@ module.exports = async (req, res) => {
   const H = { apikey: OH_KEY, Authorization: 'Bearer ' + OH_KEY };
   const since = kstTodayStart();
 
+  // ?asset=X9238 — 그 기기 한 대의 지난 작업 기록 (화면에서 기기를 눌렀을 때)
+  const one = S(req.query && req.query.asset);
+  if (one) {
+    try {
+      const q = 'overhaul_wip?select=asset_no,model,reason,room,room_etc,state,'
+              + 'started_name,started_dept,started_at,done_name,done_at'
+              + '&asset_no=eq.' + encodeURIComponent(one)
+              + '&order=started_at.desc&limit=30';
+      const r = await fetch(OH_URL + '/rest/v1/' + q, { headers: H });
+      if (!r.ok) {
+        res.status(502).json({ ok: false, error: '기록을 읽지 못했습니다.' });
+        return;
+      }
+      const raw = await r.json();
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).json({
+        ok: true,
+        asset: one,
+        rows: (Array.isArray(raw) ? raw : []).map((x) => ({
+          model: S(x.model), reason: S(x.reason), state: S(x.state),
+          room: S(x.room) === '기타' ? ('기타 · ' + S(x.room_etc)) : S(x.room),
+          who: S(x.started_name), dept: S(x.started_dept), at: S(x.started_at),
+          doneWho: S(x.done_name), doneAt: S(x.done_at),
+        })),
+      });
+    } catch (e) {
+      res.status(502).json({ ok: false, error: String(e && e.message ? e.message : e) });
+    }
+    return;
+  }
+
   try {
     const cols = 'id,asset_no,model,reason,room,room_etc,started_name,started_dept,started_at';
     const [ingRes, doneRes, roomRes] = await Promise.all([

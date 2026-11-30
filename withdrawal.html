@@ -77,6 +77,20 @@
   .rate.hi { color:#c53030; } .rate.lo { color:#2f855a; } .rate.mid { color:#4a5568; }
   .few { font-size:10.5px; color:#a0aec0; margin-left:4px; font-weight:400; }
 
+  /* 줄을 누르면 그 묶음의 기기가 펼쳐진다 */
+  tbody tr.clk { cursor:pointer; }
+  tbody tr.clk:hover td { background:#edf2f7; }
+  tbody tr.clk .caret { color:#cbd5e0; font-size:10px; margin-left:6px; font-weight:400; }
+  tbody tr.clk:hover .caret { color:#2b6cb0; }
+  .detrow > td { padding:0 !important; background:#f8fafc; border-bottom:1px solid #e2e8f0; }
+  .det-in { padding:12px 14px 11px; border-left:3px solid #2b6cb0; }
+  .det-h { font-size:12.5px; font-weight:800; color:#2d3748; margin-bottom:8px; }
+  .det-t { font-size:12px; min-width:0; }
+  .det-t th { font-size:10.5px; padding:0 8px 6px; }
+  .det-t td { padding:5px 8px; border-bottom:1px solid #edf2f7; }
+  .det-t td.df { color:#c53030; font-weight:700; }
+  .det-t tbody tr:hover td { background:#eef2f7; }
+  .det-f { font-size:11px; color:#a0aec0; margin-top:9px; }
   .note { border-left:4px solid #2b6cb0; background:#ebf8ff; border-radius:0 6px 6px 0;
           padding:11px 14px; font-size:12.5px; color:#2c5282; margin-top:14px; line-height:1.7; }
   .note.warn { border-left-color:#e53e3e; background:#fff5f5; color:#9b2c2c; }
@@ -124,14 +138,56 @@ function tally(list, keyOf, labelOfEmpty) {
   var map = {};
   list.forEach(function(r){
     var k = keyOf(r) || labelOfEmpty;
-    if (!map[k]) map[k] = { name:k, f:0, s:0, n:0, total:0 };
+    if (!map[k]) map[k] = { name:k, f:0, s:0, n:0, total:0, items:[] };
     var g = map[k];
     if (r.noReason) g.n++;
     else if (r.fault) g.f++;
     else g.s++;
     g.total++;
+    g.items.push(r);          // 줄을 눌렀을 때 보여 줄 기기들
   });
   return Object.keys(map).map(function(k){ return map[k]; });
+}
+
+// 줄을 눌렀을 때 펼쳐지는 상세 — 그 묶음에 들어간 기기를 모델별로 다시 센다.
+//   ※ 이 화면은 로그인 없이 열리므로 거래처명·시리얼·자산번호는 담지 않는다.
+//      그 정보는 백오피스 「반출기기 기번 보고」에서만 본다.
+function detailHtml(g) {
+  var by = {};
+  g.items.forEach(function(r){
+    var k = (r.model || '(모델 미기재)') + '\u0000' + (r.brand || '모름') + '\u0000' + (r.category || '미분류');
+    if (!by[k]) by[k] = { model:r.model || '(모델 미기재)', brand:r.brand || '모름',
+                          cat:r.category || '미분류', f:0, s:0, n:0, t:0, ym:{}, who:{} };
+    var d = by[k];
+    if (r.noReason) d.n++; else if (r.fault) d.f++; else d.s++;
+    d.t++;
+    if (r.ym) d.ym[r.ym] = (d.ym[r.ym] || 0) + 1;
+    if (r.who) d.who[r.who] = (d.who[r.who] || 0) + 1;
+  });
+  var list = Object.keys(by).map(function(k){ return by[k]; })
+                   .sort(function(a,b){ return b.t - a.t || (a.model < b.model ? -1 : 1); });
+  var h = '<div class="det-in"><div class="det-h">' + esc(g.name) + ' — 모델별 ' + list.length + '종 · ' + g.total + '건</div>'
+        + '<table class="det-t"><thead><tr><th class="l">모델</th><th class="l">브랜드</th><th class="l">기종</th>'
+        + '<th>고장</th><th>단순</th><th>미기재</th><th>합계</th>'
+        + '<th class="l">반출 담당</th><th class="l">반출 시기</th></tr></thead><tbody>';
+  list.forEach(function(d){
+    var months = Object.keys(d.ym).sort().map(function(m){
+      return m.slice(2).replace('-', '/') + (d.ym[m] > 1 ? '(' + d.ym[m] + ')' : '');
+    }).join(' · ');
+    var who = Object.keys(d.who).sort(function(a,b){ return d.who[b] - d.who[a]; })
+                    .map(function(w){ return w + (d.who[w] > 1 ? '(' + d.who[w] + ')' : ''); }).join(' · ');
+    h += '<tr><td class="l"><b>' + esc(d.model) + '</b></td>'
+       + '<td class="l">' + esc(d.brand) + '</td>'
+       + '<td class="l">' + esc(d.cat) + '</td>'
+       + '<td' + (d.f ? ' class="df"' : ' class="dim"') + '>' + d.f + '</td>'
+       + '<td' + (d.s ? '' : ' class="dim"') + '>' + d.s + '</td>'
+       + '<td class="dim">' + d.n + '</td>'
+       + '<td><b>' + d.t + '</b></td>'
+       + '<td class="l">' + (who ? esc(who) : '<span class="dim">(안 적힘)</span>') + '</td>'
+       + '<td class="l dim">' + esc(months) + '</td></tr>';
+  });
+  return h + '</tbody></table>'
+       + '<div class="det-f">거래처·시리얼·자산번호는 여기에 나오지 않습니다 — 백오피스 「반출기기 기번 보고」에서 보세요</div></div>';
 }
 
 // 고장률 — 사유를 적은 건만 모수로 센다 (빈칸을 단순으로 몰면 고장률이 낮게 나온다)
@@ -168,16 +224,30 @@ function tableHtml(groups, headLabel, opt) {
         + '<th>고장</th><th>단순</th><th>미기재</th><th>합계</th><th>고장률</th></tr></thead><tbody>';
   groups.forEach(function(g){
     var small = (g.f + g.s) < 5;
-    h += '<tr' + (small ? ' class="small"' : '') + '>'
-       + '<td class="l">' + esc(g.name) + '</td>'
+    var id = 'det' + (DET_SEQ++);
+    DET_MAP[id] = g;
+    // 줄을 누르면 그 묶음에 들어간 기기가 펼쳐진다
+    h += '<tr class="clk' + (small ? ' small' : '') + '" onclick="toggleDet(\'' + id + '\')">'
+       + '<td class="l">' + esc(g.name) + '<span class="caret">▾</span></td>'
        + '<td>' + segs(g) + '</td>'
        + '<td' + (g.f ? '' : ' class="dim"') + '>' + g.f + '</td>'
        + '<td' + (g.s ? '' : ' class="dim"') + '>' + g.s + '</td>'
        + '<td class="dim">' + g.n + '</td>'
        + '<td>' + g.total + '</td>'
-       + '<td>' + rateHtml(g) + '</td></tr>';
+       + '<td>' + rateHtml(g) + '</td></tr>'
+       + '<tr class="detrow" id="' + id + '" style="display:none"><td colspan="7"></td></tr>';
   });
   return h + '</tbody></table></div>';
+}
+
+var DET_SEQ = 0, DET_MAP = {};
+function toggleDet(id) {
+  var tr = el(id);
+  if (!tr) return;
+  if (tr.style.display !== 'none') { tr.style.display = 'none'; return; }
+  var td = tr.getElementsByTagName('td')[0];
+  if (!td.innerHTML) td.innerHTML = detailHtml(DET_MAP[id]);   // 누를 때 만든다 (처음부터 다 만들면 느리다)
+  tr.style.display = '';
 }
 
 // 고장률이 가장 높은 줄을 한 문장으로 짚어 준다 (모수 5건 이상만)
@@ -212,6 +282,7 @@ function current() {
 
 function render() {
   var rows = current();
+  DET_SEQ = 0; DET_MAP = {};        // 걸러보기를 바꾸면 펼친 상세도 새로 만든다
   var f = rows.filter(function(r){ return r.fault && !r.noReason; }).length;
   var n = rows.filter(function(r){ return r.noReason; }).length;
   var s = rows.length - f - n;

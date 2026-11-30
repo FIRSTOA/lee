@@ -86,6 +86,35 @@
   .note b { font-weight:800; }
   .foot { font-size:11.5px; color:#a0aec0; text-align:center; margin-top:16px; line-height:1.8; }
   .loading { text-align:center; color:#a0aec0; padding:50px 10px; font-size:14px; }
+
+  /* 기기를 누르면 그 기기의 지난 작업 기록이 열린다 */
+  .room .it.clk { cursor:pointer; }
+  .room .it.clk:hover { border-color:#14b8a6; box-shadow:0 1px 5px rgba(20,184,166,.18); }
+  tbody tr.clk { cursor:pointer; }
+  .hovl { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:4000;
+          display:flex; align-items:center; justify-content:center; padding:18px; }
+  .hovl.hide { display:none; }
+  .hbox { background:#fff; border-radius:14px; width:100%; max-width:430px; max-height:84vh;
+          overflow:auto; box-shadow:0 18px 44px rgba(0,0,0,.3); }
+  .hh { position:sticky; top:0; background:#fff; border-bottom:1px solid #edf2f7;
+        padding:14px 16px 11px; display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .hh .ht { font-size:15.5px; font-weight:800; color:#1e293b; }
+  .hh .hs { font-size:12px; color:#94a3b8; margin-top:2px; }
+  .hh button { border:none; background:#f1f5f9; color:#475569; border-radius:8px;
+               font-size:14px; padding:6px 11px; cursor:pointer; font-family:inherit; flex:none; }
+  .hbody { padding:12px 16px 16px; }
+  .hrec { border:1px solid #e8edf2; border-left-width:4px; border-radius:9px; padding:10px 12px; margin-bottom:9px; }
+  .hrec:last-child { margin-bottom:0; }
+  .hrec.ing { border-left-color:#f59e0b; background:#fffbeb; }
+  .hrec.done { border-left-color:#16a34a; background:#f0fdf4; }
+  .hrec.cancel { border-left-color:#f97316; background:#fff7ed; }
+  .hrec .st { font-size:11.5px; font-weight:800; border-radius:999px; padding:2px 9px; display:inline-block; }
+  .hrec.ing .st { background:#fef3c7; color:#92400e; }
+  .hrec.done .st { background:#dcfce7; color:#166534; }
+  .hrec.cancel .st { background:#ffedd5; color:#9a3412; }
+  .hrec .rm { font-size:12.5px; font-weight:700; color:#334155; margin-left:7px; }
+  .hrec .ln { font-size:12px; color:#64748b; margin-top:6px; line-height:1.65; }
+  .hrec .ln b { color:#334155; font-weight:700; }
   .err { background:#fff5f5; border:1.5px solid #fc8181; color:#9b2c2c; border-radius:9px;
          padding:14px 16px; font-size:13.5px; line-height:1.8; }
 </style>
@@ -105,6 +134,17 @@
 
 <div class="wrap">
   <div id="body"><div class="loading">작업 현황을 불러오는 중입니다…</div></div>
+</div>
+
+<!-- 기기를 눌렀을 때 뜨는 지난 작업 기록 -->
+<div id="hist" class="hovl hide" onclick="closeHist(event)">
+  <div class="hbox" onclick="event.stopPropagation()">
+    <div class="hh">
+      <div><div class="ht" id="hTitle"></div><div class="hs" id="hSub">지난 작업 기록</div></div>
+      <button type="button" onclick="closeHist()">✕ 닫기</button>
+    </div>
+    <div class="hbody" id="hBody"></div>
+  </div>
 </div>
 
 <script>
@@ -198,7 +238,8 @@ function render() {
          + '재고 담당자가 완료방으로 옮기면 빠집니다.</div></div>';
       h += '<div class="list" style="margin-top:7px">';
       list.slice(0, OPEN[w] ? 99 : 3).forEach(function(x){
-        h += '<div class="it"><div class="m">' + esc(x.model || '(모델 미기재)') + '</div>'
+        h += '<div class="it' + (x.asset ? ' clk" onclick="openHist(\'' + esc(x.asset) + '\')' : '"') + '>'
+           + '<div class="m">' + esc(x.model || '(모델 미기재)') + '</div>'
            + '<div class="s">' + esc(x.asset || '-') + (x.status ? ' · ' + esc(x.status) : '') + '</div></div>';
       });
       h += '</div>';
@@ -208,7 +249,8 @@ function render() {
       h += '<div class="list">';
       list.slice(0, OPEN[w] ? 99 : 3).forEach(function(x){
         var d = x.wip ? days(x.wip.at) : null;
-        h += '<div class="it"><div class="m">' + esc(x.model || '(모델 미기재)') + '</div>'
+        h += '<div class="it' + (x.asset ? ' clk" onclick="openHist(\'' + esc(x.asset) + '\')' : '"') + '>'
+           + '<div class="m">' + esc(x.model || '(모델 미기재)') + '</div>'
            + '<div class="s">' + esc(x.asset || '-')
            + (x.wip && x.wip.reason ? ' · ' + esc(x.wip.reason) : (x.use ? ' · ' + esc(x.use) : '')) + '</div>'
            + '<div class="w">'
@@ -235,7 +277,8 @@ function render() {
     ing.slice().sort(function(a,b){ return String(a.at).localeCompare(String(b.at)); }).forEach(function(r){
       var d = days(r.at);
       var cls = (ROOMS.indexOf(r.room) >= 0) ? 'r' : 'etc';
-      h += '<tr><td class="m">' + esc(r.model || '(모델 미기재)') + '</td>'
+      h += '<tr' + (r.asset ? ' class="clk" onclick="openHist(\'' + esc(r.asset) + '\')"' : '') + '>'
+         + '<td class="m">' + esc(r.model || '(모델 미기재)') + '</td>'
          + '<td class="dim">' + esc(r.asset || '-') + '</td>'
          + '<td><span class="pill ' + cls + '">' + esc(r.room) + '</span></td>'
          + '<td>' + esc(r.who) + (r.dept ? ' <span class="dim">· ' + esc(r.dept) + '</span>' : '') + '</td>'
@@ -255,7 +298,8 @@ function render() {
        + '<p class="desc">완료 등록을 마친 기기입니다 — PM 대기실로 옮겨 주세요</p>'
        + '<div class="tw"><table><thead><tr><th>기기</th><th>자산번호</th><th>작업한 곳</th><th>완료</th><th>시각</th></tr></thead><tbody>';
     done.forEach(function(r){
-      h += '<tr><td class="m">' + esc(r.model || '(모델 미기재)') + '</td>'
+      h += '<tr' + (r.asset ? ' class="clk" onclick="openHist(\'' + esc(r.asset) + '\')"' : '') + '>'
+         + '<td class="m">' + esc(r.model || '(모델 미기재)') + '</td>'
          + '<td class="dim">' + esc(r.asset || '-') + '</td>'
          + '<td class="dim">' + esc(r.room || '-') + '</td>'
          + '<td>' + esc(r.who) + '</td>'
@@ -273,6 +317,53 @@ function render() {
 }
 
 function toggleMore(w) { OPEN[w] = !OPEN[w]; render(); }
+
+// ── 기기를 눌렀을 때 — 그 기기의 지난 작업 기록
+function openHist(asset) {
+  if (!asset) return;
+  el('hTitle').textContent = asset;
+  el('hSub').textContent = '지난 작업 기록을 불러오는 중…';
+  el('hBody').innerHTML = '<div class="loading" style="padding:30px 10px">불러오는 중…</div>';
+  el('hist').classList.remove('hide');
+  fetch('/api/wip-board?asset=' + encodeURIComponent(asset) + '&t=' + Date.now())
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if (!j || !j.ok) {
+        el('hSub').textContent = '';
+        el('hBody').innerHTML = '<div class="loading" style="padding:26px 10px">기록을 불러오지 못했습니다</div>';
+        return;
+      }
+      var rows = j.rows || [];
+      el('hSub').textContent = rows.length ? ('지난 작업 ' + rows.length + '건') : '지난 작업 기록';
+      if (!rows.length) {
+        el('hBody').innerHTML = '<div class="loading" style="padding:26px 10px">이 기기의 작업 기록이 없습니다<br>'
+          + '<span style="font-size:12px">오버홀 시작을 누른 적이 없는 기기입니다</span></div>';
+        return;
+      }
+      el('hBody').innerHTML = rows.map(function(r){
+        var cls = r.state === 'done' ? 'done' : (r.state === 'cancel' ? 'cancel' : 'ing');
+        var nm  = r.state === 'done' ? '완료'  : (r.state === 'cancel' ? '그만둠' : '작업 중');
+        var h2 = '<div class="hrec ' + cls + '">'
+               + '<span class="st">' + nm + '</span><span class="rm">' + esc(r.room || '') + '</span>'
+               + '<div class="ln">' + esc(r.model || '') + (r.reason ? ' · ' + esc(r.reason) : '') + '</div>'
+               + '<div class="ln">시작 <b>' + esc(r.who || '') + '</b>'
+               + (r.dept ? ' (' + esc(r.dept) + ')' : '') + ' · ' + esc(hhmm(r.at)) + '</div>';
+        if (r.state === 'done') {
+          h2 += '<div class="ln">완료 <b>' + esc(r.doneWho || '') + '</b> · ' + esc(hhmm(r.doneAt)) + '</div>';
+        }
+        return h2 + '</div>';
+      }).join('');
+    })
+    .catch(function(e){
+      el('hSub').textContent = '';
+      el('hBody').innerHTML = '<div class="loading" style="padding:26px 10px">' + esc(e.message || e) + '</div>';
+    });
+}
+function closeHist(ev) {
+  if (ev && ev.target && ev.target.id !== 'hist') return;   // 창 안을 눌렀을 때는 안 닫는다
+  el('hist').classList.add('hide');
+}
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') el('hist').classList.add('hide'); });
 
 function load(first) {
   fetch('/api/wip-board?t=' + Date.now())
