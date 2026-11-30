@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2b6cb0">
+<title>작업 현황</title>
+<style>
+  * { box-sizing:border-box; }
+  /* 한국어는 띄어쓰기 자리에서만 줄을 넘긴다 */
+  body, body * { word-break:keep-all; overflow-wrap:break-word; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;
+         background:#f5f7fa; color:#222; -webkit-text-size-adjust:100%; }
+
+  header { background:linear-gradient(135deg,#2c5282,#2b6cb0); color:#fff; padding:18px 28px;
+           box-shadow:0 2px 8px rgba(0,0,0,.08); display:flex; justify-content:space-between;
+           align-items:center; flex-wrap:wrap; gap:12px; }
+  header h1 { margin:0; font-size:21px; font-weight:700; letter-spacing:-.3px; }
+  header .sub { font-size:12.5px; opacity:.85; margin-top:3px; }
+  .hdr-right { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .hdr-link { background:rgba(255,255,255,.18); color:#fff; text-decoration:none; padding:7px 14px;
+              border-radius:5px; font-size:13px; font-weight:600; border:1px solid rgba(255,255,255,.25); }
+  .hdr-link:hover { background:rgba(255,255,255,.3); }
+  .updated { background:rgba(255,255,255,.15); padding:6px 14px; border-radius:5px; font-size:12px; }
+
+  .wrap { padding:16px 28px 60px; max-width:1180px; margin:0 auto; }
+  @media (max-width:640px){ header{padding:14px 16px} header h1{font-size:18px} .wrap{padding:12px 14px 50px} }
+
+  /* 요약 띠 */
+  .sum { background:#0f766e; color:#fff; border-radius:10px; padding:12px 16px; margin-bottom:14px;
+         display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:13.5px; }
+  .sum .big { font-size:18px; font-weight:800; }
+  .sum .chip { background:rgba(255,255,255,.18); border-radius:999px; padding:3px 12px; font-size:12.5px; font-weight:700; }
+  .sum .chip.zero { opacity:.5; }
+  .sum .right { margin-left:auto; font-size:12.5px; opacity:.9; }
+  @media (max-width:640px){ .sum .right { margin-left:0; } }
+
+  /* 수리실 칸 */
+  .rooms { display:grid; grid-template-columns:repeat(4,1fr); gap:11px; margin-bottom:16px; }
+  @media (max-width:900px){ .rooms { grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:540px){ .rooms { grid-template-columns:1fr; } }
+  .room { border:1px solid #e2e8f0; border-radius:10px; background:#fff; padding:11px 12px 10px;
+          box-shadow:0 1px 3px rgba(0,0,0,.05); }
+  .room.on { background:#f0fdfa; border-color:#99f6e4; }
+  .room.pm { background:#faf5ff; border-color:#ddd6fe; }
+  .room .rt { font-size:13px; font-weight:800; color:#334155; display:flex; justify-content:space-between; align-items:center; }
+  .room .rt .n { font-size:11.5px; font-weight:800; border-radius:999px; padding:2px 10px; background:#e2e8f0; color:#64748b; }
+  .room.on .rt .n { background:#14b8a6; color:#fff; }
+  .room.pm .rt .n { background:#8b5cf6; color:#fff; }
+  .room .list { margin-top:8px; }
+  .room .it { background:#fff; border:1px solid #e8edf2; border-radius:8px; padding:7px 9px; margin-bottom:6px; }
+  .room.on .it { border-color:#ccfbf1; }
+  .room .it:last-child { margin-bottom:0; }
+  .room .it .m { font-size:12.5px; font-weight:700; color:#1e293b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .room .it .s { font-size:11px; color:#94a3b8; margin-top:2px; }
+  .room .it .w { font-size:11.5px; color:#0f766e; font-weight:700; margin-top:3px;
+                 display:flex; justify-content:space-between; gap:6px; align-items:center; }
+  .room .it .w .d { color:#b45309; font-weight:800; white-space:nowrap; }
+  .room .it .w .d.warn { color:#b91c1c; }
+  .room .it .w .no { color:#b45309; font-weight:600; }
+  .room .empty { font-size:11.5px; color:#cbd5e0; text-align:center; padding:16px 0 14px; }
+  .room .more { font-size:11.5px; color:#2b6cb0; text-align:center; padding:4px 0 2px; cursor:pointer; font-weight:700; }
+  .room .pmnote { font-size:11.5px; color:#6d28d9; line-height:1.65; }
+
+  /* 표 */
+  .card { background:#fff; border-radius:10px; box-shadow:0 1px 3px rgba(0,0,0,.06); padding:14px 16px 12px; margin-bottom:14px; }
+  .card h3 { margin:0 0 3px; font-size:15px; color:#2d3748; }
+  .card .desc { font-size:12px; color:#a0aec0; margin:0 0 11px; }
+  .tw { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; min-width:560px; }
+  th { font-size:11px; color:#718096; font-weight:700; text-align:left; padding:0 8px 8px; border-bottom:1px solid #e2e8f0; white-space:nowrap; }
+  td { padding:8px; border-bottom:1px solid #f7fafc; }
+  tbody tr:last-child td { border-bottom:none; }
+  tbody tr:hover td { background:#f7fafc; }
+  td.m { font-weight:700; color:#1e293b; }
+  td.dim { color:#94a3b8; }
+  .pill { display:inline-block; font-size:11px; font-weight:800; border-radius:999px; padding:2px 10px; white-space:nowrap; }
+  .pill.r { background:#ccfbf1; color:#0f766e; }
+  .pill.pm { background:#ede9fe; color:#6d28d9; }
+  .pill.etc { background:#fef3c7; color:#92400e; }
+  .day { font-weight:800; color:#b45309; white-space:nowrap; }
+  .day.warn { color:#b91c1c; }
+
+  .note { border-left:4px solid #dd6b20; background:#fffaf0; border-radius:0 7px 7px 0;
+          padding:11px 14px; font-size:12.5px; color:#9c4221; line-height:1.75; margin-bottom:14px; }
+  .note b { font-weight:800; }
+  .foot { font-size:11.5px; color:#a0aec0; text-align:center; margin-top:16px; line-height:1.8; }
+  .loading { text-align:center; color:#a0aec0; padding:50px 10px; font-size:14px; }
+  .err { background:#fff5f5; border:1.5px solid #fc8181; color:#9b2c2c; border-radius:9px;
+         padding:14px 16px; font-size:13.5px; line-height:1.8; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🔧 작업 현황</h1>
+    <div class="sub">지금 어느 수리실에서 누가 무엇을 하고 있는지</div>
+  </div>
+  <div class="hdr-right">
+    <a class="hdr-link" href="/">← 오버홀 통계로</a>
+    <span class="updated" id="updated">불러오는 중…</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="body"><div class="loading">작업 현황을 불러오는 중입니다…</div></div>
+</div>
+
+<script>
+var ROOMS = ['1수리실', '2수리실', '3수리실', 'PM 대기실'];
+var OPEN = {};                 // 수리실별 '더 보기' 상태
+var DATA = null;
+
+function el(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+// 며칠째인지 — 날짜만 센다 (오늘 시작했으면 '오늘')
+function days(iso) {
+  if (!iso) return { t:'', n:0 };
+  try {
+    var a = new Date(iso), b = new Date();
+    a.setHours(0,0,0,0); b.setHours(0,0,0,0);
+    var d = Math.round((b - a) / 86400000);
+    if (d <= 0) return { t:'오늘', n:0 };
+    return { t:(d+1) + '일째', n:d };
+  } catch (e) { return { t:'', n:0 }; }
+}
+function hhmm(iso) {
+  if (!iso) return '';
+  try {
+    var d = new Date(iso), p = function(n){ return (n<10?'0':'')+n; };
+    return (d.getMonth()+1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  } catch (e) { return ''; }
+}
+
+function render() {
+  var ing = DATA.ing || [];
+  var rooms = DATA.rooms;                 // 백오피스 재고 (연결 안 되면 null)
+  var byAsset = {};
+  ing.forEach(function(r){ if (r.asset) byAsset[r.asset.toUpperCase()] = r; });
+
+  // 수리실별 묶기 — 백오피스 재고가 있으면 그걸 기준으로(실제로 놓인 자리),
+  //   없으면 작업 기록만으로 그린다.
+  var inRoom = {};
+  ROOMS.forEach(function(w){ inRoom[w] = []; });
+  var orphan = [];                        // 작업 기록은 있는데 백오피스 창고에 없는 기기
+
+  if (rooms && rooms.rows) {
+    rooms.rows.forEach(function(x){
+      if (!inRoom[x.room]) inRoom[x.room] = [];
+      inRoom[x.room].push({ asset:x.asset, model:x.model, status:x.status, use:x.use,
+                            wip: byAsset[(x.asset||'').toUpperCase()] || null });
+    });
+    var seen = {};
+    (rooms.rows || []).forEach(function(x){ if (x.asset) seen[x.asset.toUpperCase()] = 1; });
+    ing.forEach(function(r){ if (!r.asset || !seen[r.asset.toUpperCase()]) orphan.push(r); });
+  } else {
+    ing.forEach(function(r){
+      var w = ROOMS.indexOf(r.room) >= 0 ? r.room : '1수리실';
+      inRoom[w].push({ asset:r.asset, model:r.model, status:'', use:'', wip:r });
+    });
+  }
+
+  var workCnt = ROOMS.slice(0,3).reduce(function(s,w){ return s + (inRoom[w] || []).length; }, 0);
+  var pmCnt = (inRoom['PM 대기실'] || []).length;
+
+  var h = '';
+
+  // ── 요약 띠
+  h += '<div class="sum"><span class="big">🔧 지금 ' + workCnt + '대 작업 중</span>';
+  ROOMS.slice(0,3).forEach(function(w){
+    var n = (inRoom[w] || []).length;
+    h += '<span class="chip' + (n ? '' : ' zero') + '">' + w + ' ' + n + '</span>';
+  });
+  h += '<span class="chip' + (pmCnt ? '' : ' zero') + '">PM 대기 ' + pmCnt + '</span>';
+  h += '<span class="right">오늘 완료 ' + (DATA.doneToday || 0) + '대</span></div>';
+
+  // ── 어긋난 것 알림
+  if (orphan.length) {
+    h += '<div class="note"><b>작업 중으로 적혀 있는데 백오피스 창고에는 없는 기기 ' + orphan.length + '대</b><br>'
+       + orphan.map(function(r){ return esc(r.model || '(모델 미기재)') + ' · ' + esc(r.asset || '-') + ' · ' + esc(r.who); }).join(' / ')
+       + '<br>시작할 때 백오피스 연동이 안 됐을 수 있습니다. 완료 등록을 하면 다시 시도합니다.</div>';
+  }
+
+  // ── 수리실 칸
+  h += '<div class="rooms">';
+  ROOMS.forEach(function(w){
+    var list = inRoom[w] || [];
+    var isPm = (w === 'PM 대기실');
+    h += '<div class="room' + (isPm ? ' pm' : (list.length ? ' on' : '')) + '">'
+       + '<div class="rt"><span>' + w + '</span><span class="n">' + list.length + '대</span></div>';
+    if (!list.length) {
+      h += '<div class="empty">' + (isPm ? '대기 중인 기기가 없습니다' : '비어 있습니다') + '</div>';
+    } else if (isPm) {
+      h += '<div class="list"><div class="pmnote">오버홀이 끝나 <b>창고 배정을 기다리는</b> 기기입니다.<br>'
+         + '재고 담당자가 완료방으로 옮기면 빠집니다.</div></div>';
+      h += '<div class="list" style="margin-top:7px">';
+      list.slice(0, OPEN[w] ? 99 : 3).forEach(function(x){
+        h += '<div class="it"><div class="m">' + esc(x.model || '(모델 미기재)') + '</div>'
+           + '<div class="s">' + esc(x.asset || '-') + (x.status ? ' · ' + esc(x.status) : '') + '</div></div>';
+      });
+      h += '</div>';
+      if (list.length > 3) h += '<div class="more" onclick="toggleMore(\'' + w + '\')">'
+                             + (OPEN[w] ? '접기' : '더 보기 (' + (list.length - 3) + '대)') + '</div>';
+    } else {
+      h += '<div class="list">';
+      list.slice(0, OPEN[w] ? 99 : 3).forEach(function(x){
+        var d = x.wip ? days(x.wip.at) : null;
+        h += '<div class="it"><div class="m">' + esc(x.model || '(모델 미기재)') + '</div>'
+           + '<div class="s">' + esc(x.asset || '-')
+           + (x.wip && x.wip.reason ? ' · ' + esc(x.wip.reason) : (x.use ? ' · ' + esc(x.use) : '')) + '</div>'
+           + '<div class="w">'
+           + (x.wip ? '<span>' + esc(x.wip.who) + '</span><span class="d' + (d.n >= 3 ? ' warn' : '') + '">' + d.t + '</span>'
+                    : '<span class="no">작업 기록 없음</span>')
+           + '</div></div>';
+      });
+      h += '</div>';
+      if (list.length > 3) h += '<div class="more" onclick="toggleMore(\'' + w + '\')">'
+                             + (OPEN[w] ? '접기' : '더 보기 (' + (list.length - 3) + '대)') + '</div>';
+    }
+    h += '</div>';
+  });
+  h += '</div>';
+
+  // ── 작업 중 표 (오래된 것부터)
+  h += '<div class="card"><h3>작업 중인 기기</h3>'
+     + '<p class="desc">오래 걸리는 것부터 위에 옵니다 · 3일 넘으면 빨간 글씨</p>';
+  if (!ing.length) {
+    h += '<div class="loading" style="padding:26px 10px">지금 작업 중인 기기가 없습니다</div>';
+  } else {
+    h += '<div class="tw"><table><thead><tr><th>기기</th><th>자산번호</th><th>수리실</th>'
+       + '<th>담당</th><th>입고 사유</th><th>시작</th><th>경과</th></tr></thead><tbody>';
+    ing.slice().sort(function(a,b){ return String(a.at).localeCompare(String(b.at)); }).forEach(function(r){
+      var d = days(r.at);
+      var cls = (ROOMS.indexOf(r.room) >= 0) ? 'r' : 'etc';
+      h += '<tr><td class="m">' + esc(r.model || '(모델 미기재)') + '</td>'
+         + '<td class="dim">' + esc(r.asset || '-') + '</td>'
+         + '<td><span class="pill ' + cls + '">' + esc(r.room) + '</span></td>'
+         + '<td>' + esc(r.who) + (r.dept ? ' <span class="dim">· ' + esc(r.dept) + '</span>' : '') + '</td>'
+         + '<td class="dim">' + esc(r.reason || '-') + '</td>'
+         + '<td class="dim">' + esc(hhmm(r.at)) + '</td>'
+         + '<td class="day' + (d.n >= 3 ? ' warn' : '') + '">' + d.t + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  h += '</div>';
+
+  // ── 오늘 완료
+  var done = DATA.done || [];
+  if (done.length) {
+    h += '<div class="card"><h3>오늘 완료 <span style="font-size:12px;font-weight:400;color:#a0aec0">'
+       + done.length + '대</span></h3>'
+       + '<p class="desc">완료 등록을 마친 기기입니다 — PM 대기실로 옮겨 주세요</p>'
+       + '<div class="tw"><table><thead><tr><th>기기</th><th>자산번호</th><th>작업한 곳</th><th>완료</th><th>시각</th></tr></thead><tbody>';
+    done.forEach(function(r){
+      h += '<tr><td class="m">' + esc(r.model || '(모델 미기재)') + '</td>'
+         + '<td class="dim">' + esc(r.asset || '-') + '</td>'
+         + '<td class="dim">' + esc(r.room || '-') + '</td>'
+         + '<td>' + esc(r.who) + '</td>'
+         + '<td class="dim">' + esc(hhmm(r.at)) + '</td></tr>';
+    });
+    h += '</tbody></table></div></div>';
+  }
+
+  h += '<div class="foot">'
+     + (rooms ? '수리실 칸은 <b>백오피스 재고</b> 기준이고, 담당자·경과는 오버홀 입력폼 기록입니다'
+              : '백오피스 재고를 읽지 못해 <b>입력폼 기록만</b> 보여 주고 있습니다')
+     + '<br>1분마다 저절로 새로 고쳐집니다 · 거래처 이름은 이 화면에 나오지 않습니다</div>';
+
+  el('body').innerHTML = h;
+}
+
+function toggleMore(w) { OPEN[w] = !OPEN[w]; render(); }
+
+function load(first) {
+  fetch('/api/wip-board?t=' + Date.now())
+    .then(function(r){ return r.json().then(function(j){ return { ok:r.ok, j:j }; }); })
+    .then(function(x){
+      if (!x.ok || !x.j || !x.j.ok) {
+        if (first) el('body').innerHTML = '<div class="err"><b>작업 현황을 불러오지 못했습니다.</b><br>'
+          + esc((x.j && x.j.error) || '잠시 뒤 다시 열어 주세요.') + '</div>';
+        el('updated').textContent = '불러오기 실패';
+        return;
+      }
+      DATA = x.j;
+      render();
+      var d = new Date(), p = function(n){ return (n<10?'0':'')+n; };
+      el('updated').textContent = '갱신 ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    })
+    .catch(function(e){
+      if (first) el('body').innerHTML = '<div class="err"><b>작업 현황을 불러오지 못했습니다.</b><br>' + esc(e.message||e) + '</div>';
+      el('updated').textContent = '불러오기 실패';
+    });
+}
+
+load(true);
+setInterval(function(){ load(false); }, 60000);     // 1분마다
+</script>
+
+</body>
+</html>
