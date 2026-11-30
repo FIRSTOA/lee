@@ -153,6 +153,39 @@ function tally(list, keyOf, labelOfEmpty) {
 //   ※ 이 화면은 로그인 없이 열리므로 거래처명·시리얼·자산번호는 담지 않는다.
 //      그 정보는 백오피스 「반출기기 기번 보고」에서만 본다.
 function detailHtml(g) {
+  // ① 누가 요청했는지 — 영업팀이 요청한 건은 이름 없이 '담당자 미지정'으로 묶인다
+  var who = {};
+  g.items.forEach(function(r){
+    var k = r.who || '담당자 미지정';
+    if (!who[k]) who[k] = { name:k, f:0, s:0, n:0, t:0 };
+    var d = who[k];
+    if (r.noReason) d.n++; else if (r.fault) d.f++; else d.s++;
+    d.t++;
+  });
+  var whoList = Object.keys(who).map(function(k){ return who[k]; }).sort(function(a,b){
+    if (a.name === '담당자 미지정') return 1;
+    if (b.name === '담당자 미지정') return -1;
+    return b.t - a.t || (a.name < b.name ? -1 : 1);
+  });
+  var wh = '<div class="det-h">' + esc(g.name) + ' — 요청자 '
+         + whoList.filter(function(x){ return x.name !== '담당자 미지정'; }).length + '명</div>'
+         + '<table class="det-t"><thead><tr><th class="l">요청자</th>'
+         + '<th>고장</th><th>단순</th><th>미기재</th><th>합계</th><th class="l">구성</th></tr></thead><tbody>';
+  whoList.forEach(function(d){
+    var un = (d.name === '담당자 미지정');
+    function one(c,n){ return n ? '<i class="' + c + '" style="flex:' + n + '"></i>' : ''; }
+    wh += '<tr><td class="l"' + (un ? ' style="color:#a0aec0"' : '') + '>'
+        + (un ? esc(d.name) : '<b>' + esc(d.name) + '</b>') + '</td>'
+        + '<td' + (d.f ? ' class="df"' : ' class="dim"') + '>' + d.f + '</td>'
+        + '<td' + (d.s ? '' : ' class="dim"') + '>' + d.s + '</td>'
+        + '<td class="dim">' + d.n + '</td>'
+        + '<td><b>' + d.t + '</b></td>'
+        + '<td class="l"><div class="bars" style="height:12px;max-width:150px">'
+        + one('seg f', d.f) + one('seg s', d.s) + one('seg n', d.n) + '</div></td></tr>';
+  });
+  wh += '</tbody></table>';
+
+  // ② 어떤 기기였는지
   var by = {};
   g.items.forEach(function(r){
     var k = (r.model || '(모델 미기재)') + '\u0000' + (r.brand || '모름') + '\u0000' + (r.category || '미분류');
@@ -166,7 +199,8 @@ function detailHtml(g) {
   });
   var list = Object.keys(by).map(function(k){ return by[k]; })
                    .sort(function(a,b){ return b.t - a.t || (a.model < b.model ? -1 : 1); });
-  var h = '<div class="det-in"><div class="det-h">' + esc(g.name) + ' — 모델별 ' + list.length + '종 · ' + g.total + '건</div>'
+  var h = '<div class="det-in">' + wh
+        + '<div class="det-h" style="margin-top:14px">' + esc(g.name) + ' — 모델별 ' + list.length + '종 · ' + g.total + '건</div>'
         + '<table class="det-t"><thead><tr><th class="l">모델</th><th class="l">브랜드</th><th class="l">기종</th>'
         + '<th>고장</th><th>단순</th><th>미기재</th><th>합계</th>'
         + '<th class="l">요청자</th><th class="l">반출 시기</th></tr></thead><tbody>';
@@ -183,7 +217,7 @@ function detailHtml(g) {
        + '<td' + (d.s ? '' : ' class="dim"') + '>' + d.s + '</td>'
        + '<td class="dim">' + d.n + '</td>'
        + '<td><b>' + d.t + '</b></td>'
-       + '<td class="l">' + (who ? esc(who) : '<span class="dim">(안 적힘)</span>') + '</td>'
+       + '<td class="l">' + (who ? esc(who) : '<span class="dim">담당자 미지정</span>') + '</td>'
        + '<td class="l dim">' + esc(months) + '</td></tr>';
   });
   return h + '</tbody></table>'
@@ -319,6 +353,13 @@ function render() {
      + '<p class="desc">반출 보고에 브랜드 칸이 없어, 기기 대장의 제조사를 모델명으로 맞춰 붙였습니다 — 맞추지 못한 것은 「모름」입니다</p>'
      + lg + tableHtml(gBrand, '브랜드', { tailNames:['모름'] })
      + topNote(gBrand.filter(function(g){ return g.name !== '모름'; }), '브랜드') + '</div>';
+
+  // 누가 교체를 요청했는지 — 영업팀이 요청한 건은 이름 없이 '담당자 미지정'으로 묶인다
+  var gWho = tally(rows, function(r){ return r.who; }, '담당자 미지정');
+  h += '<div class="card"><h3>요청자별</h3>'
+     + '<p class="desc">백오피스 「반출기기 기번 보고」의 요청자 칸입니다 · '
+     + '영업팀이 요청한 건은 건수만 넣고 이름은 <b>담당자 미지정</b>으로 묶었습니다</p>'
+     + lg + tableHtml(gWho, '요청자', { tailNames:['담당자 미지정'] }) + '</div>';
 
   var gCat = tally(rows, function(r){ return r.category; }, '미분류');
   h += '<div class="card"><h3>기종별</h3>'
