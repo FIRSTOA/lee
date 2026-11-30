@@ -169,7 +169,7 @@ function detailHtml(g) {
   var h = '<div class="det-in"><div class="det-h">' + esc(g.name) + ' — 모델별 ' + list.length + '종 · ' + g.total + '건</div>'
         + '<table class="det-t"><thead><tr><th class="l">모델</th><th class="l">브랜드</th><th class="l">기종</th>'
         + '<th>고장</th><th>단순</th><th>미기재</th><th>합계</th>'
-        + '<th class="l">반출 담당</th><th class="l">반출 시기</th></tr></thead><tbody>';
+        + '<th class="l">요청자</th><th class="l">반출 시기</th></tr></thead><tbody>';
   list.forEach(function(d){
     var months = Object.keys(d.ym).sort().map(function(m){
       return m.slice(2).replace('-', '/') + (d.ym[m] > 1 ? '(' + d.ym[m] + ')' : '');

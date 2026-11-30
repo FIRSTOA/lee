@@ -238,7 +238,7 @@ function render() {
          + '재고 담당자가 완료방으로 옮기면 빠집니다.</div></div>';
       h += '<div class="list" style="margin-top:7px">';
       list.slice(0, OPEN[w] ? 99 : 3).forEach(function(x){
-        h += '<div class="it' + (x.asset ? ' clk" onclick="openHist(\'' + esc(x.asset) + '\')' : '"') + '>'
+        h += '<div class="it' + (x.asset ? ' clk" onclick="openHist(\'' + esc(x.asset) + '\')"' : '"') + '>'
            + '<div class="m">' + esc(x.model || '(모델 미기재)') + '</div>'
            + '<div class="s">' + esc(x.asset || '-') + (x.status ? ' · ' + esc(x.status) : '') + '</div></div>';
       });
@@ -249,7 +249,7 @@ function render() {
       h += '<div class="list">';
       list.slice(0, OPEN[w] ? 99 : 3).forEach(function(x){
         var d = x.wip ? days(x.wip.at) : null;
-        h += '<div class="it' + (x.asset ? ' clk" onclick="openHist(\'' + esc(x.asset) + '\')' : '"') + '>'
+        h += '<div class="it' + (x.asset ? ' clk" onclick="openHist(\'' + esc(x.asset) + '\')"' : '"') + '>'
            + '<div class="m">' + esc(x.model || '(모델 미기재)') + '</div>'
            + '<div class="s">' + esc(x.asset || '-')
            + (x.wip && x.wip.reason ? ' · ' + esc(x.wip.reason) : (x.use ? ' · ' + esc(x.use) : '')) + '</div>'
