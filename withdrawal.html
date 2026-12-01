@@ -112,7 +112,7 @@
   .lh button { border:none; background:#f1f5f9; color:#475569; border-radius:8px;
                font-size:14px; padding:7px 12px; cursor:pointer; font-family:inherit; flex:none; }
   .lbody { padding:0 18px 16px; overflow:auto; }
-  .ltab { width:100%; border-collapse:collapse; font-size:12.5px; min-width:1020px; }
+  .ltab { width:100%; border-collapse:collapse; font-size:12.5px; min-width:1140px; }
   .ltab th { position:sticky; top:0; background:#fff; font-size:11px; color:#718096; font-weight:700;
              text-align:left; padding:10px 8px 7px; border-bottom:1px solid #e2e8f0; white-space:nowrap; }
   /* 한 칸은 한 줄로 — 모델명·사유가 두 줄로 쪼개지지 않게 (넘치면 … 으로 줄이고 마우스를 올리면 전체가 뜬다) */
@@ -120,7 +120,14 @@
   .ltab td { padding:7px 8px; border-bottom:1px solid #f1f5f9; white-space:nowrap; text-align:left; }
   .ltab tr:hover td { background:#f7fafc; }
   .ltab .cut { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:240px; }
-  .ltab .cut.rs { max-width:330px; }
+  .ltab .cut.rs { max-width:300px; }
+  /* 지금 어디 있는지 — 백오피스 재고 대장에서 가져온다 */
+  .ltab .pl { display:inline-block; padding:2px 8px; border-radius:11px; font-size:11px;
+              font-weight:700; background:#edf2f7; color:#4a5568; }
+  .ltab .pl.w { background:#ebf8ff; color:#2b6cb0; }   /* 수리실 — 작업 중 */
+  .ltab .pl.d { background:#f0fff4; color:#276749; }   /* 완료·PM 대기 — 처리 끝 */
+  .ltab .pl.r { background:#f7fafc; color:#a0aec0; }   /* 임대중 — 다시 나감 */
+  .ltab .pl.x { background:#fff5f5; color:#c53030; }   /* 폐기 */
   .ltab .co { font-weight:700; color:#1e293b; }
   .ltab .sn { font-family:ui-monospace,Consolas,monospace; font-size:11.5px; color:#2563eb; }
   .ltab .dim { color:#a0aec0; }
@@ -397,6 +404,19 @@ function openList(f) {
 // 거래처는 백오피스에 '거래처명/지점명' 으로 들어 있다.
 //   지점이 비어 있으면 '언덕위의신흥교회/-' 처럼 끝에 /- 가 남는다 — 떼어낸다.
 //   지점이 있으면 '거래처명 · 지점명' 으로 읽기 좋게 바꾼다.
+// 지금 어디 있는지 — 백오피스 재고 대장의 창고·상태를 그대로 쓴다.
+//   반출 통계는 '그 기간에 빠져 들어온 대수'를 세는 자료라 수리가 끝난 기기도 목록에 남는다.
+//   이 칸을 보면 아직 대기 중인지, 상품화까지 끝났는지 바로 구분된다.
+function placeCell(p) {
+  var v = String(p == null ? '' : p).trim();
+  if (!v) return '<span class="dim">기록 없음</span>';
+  var c = /수리실/.test(v) ? 'w'
+        : (/완료|PM/i.test(v) ? 'd'
+        : (/임대중/.test(v) ? 'r'
+        : (/폐기/.test(v) ? 'x' : '')));
+  return '<span class="pl ' + c + '">' + esc(v) + '</span>';
+}
+
 function coName(v) {
   var s = String(v == null ? '' : v).trim();
   s = s.replace(/\s*\/\s*-?\s*$/, '');
@@ -423,13 +443,14 @@ function renderList(f) {
     return;
   }
   var h = '<table class="ltab"><thead><tr><th>거래처</th><th>모델</th><th>자산번호</th><th>시리얼</th>'
-        + '<th>지역</th><th>요청자</th><th>사유</th><th>반출일</th></tr></thead><tbody>';
+        + '<th>현재 위치</th><th>지역</th><th>요청자</th><th>사유</th><th>반출일</th></tr></thead><tbody>';
   rows.forEach(function(r){
     var co = coName(r.company), rs = String(r.reason || '').trim() || '(안 적힘)';
     h += '<tr><td class="co"><div class="cut" title="' + esc(co) + '">' + esc(co) + '</div></td>'
        + '<td>' + esc(r.model || '-') + '</td>'
        + '<td>' + esc(r.asset || '-') + '</td>'
        + '<td class="sn">' + esc(r.serial || '-') + '</td>'
+       + '<td>' + placeCell(r.place) + '</td>'
        + '<td class="dim">' + esc(r.region || '') + '</td>'
        + '<td>' + (r.who ? esc(r.who) : '<span class="dim">미지정</span>') + '</td>'
        + '<td class="' + (r.fault && !r.noReason ? 'ft' : 'dim') + '">'
