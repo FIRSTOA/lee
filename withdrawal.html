@@ -124,8 +124,9 @@
   /* 지금 어디 있는지 — 백오피스 재고 대장에서 가져온다 */
   .ltab .pl { display:inline-block; padding:2px 8px; border-radius:11px; font-size:11px;
               font-weight:700; background:#edf2f7; color:#4a5568; }
-  .ltab .pl.w { background:#ebf8ff; color:#2b6cb0; }   /* 수리실 — 작업 중 */
-  .ltab .pl.d { background:#f0fff4; color:#276749; }   /* 완료·PM 대기 — 처리 끝 */
+  .ltab .pl.w { background:#ebf8ff; color:#2b6cb0; }   /* 수리실 — 지금 작업 중 */
+  .ltab .pl.y { background:#fffaf0; color:#b7791f; }   /* 수리대기 — 아직 손 안 댐 */
+  .ltab .pl.d { background:#f0fff4; color:#276749; }   /* 완료방·PM 대기실 — 처리 끝 */
   .ltab .pl.r { background:#f7fafc; color:#a0aec0; }   /* 임대중 — 다시 나감 */
   .ltab .pl.x { background:#fff5f5; color:#c53030; }   /* 폐기 */
   .ltab .co { font-weight:700; color:#1e293b; }
@@ -410,10 +411,12 @@ function openList(f) {
 function placeCell(p) {
   var v = String(p == null ? '' : p).trim();
   if (!v) return '<span class="dim">기록 없음</span>';
-  var c = /수리실/.test(v) ? 'w'
-        : (/완료|PM/i.test(v) ? 'd'
+  // 판정 순서가 중요하다 — 'PM 대기실'은 대기가 아니라 '끝난 기기'가 모이는 곳이다
+  var c = /폐기/.test(v) ? 'x'
         : (/임대중/.test(v) ? 'r'
-        : (/폐기/.test(v) ? 'x' : '')));
+        : (/완료|PM/i.test(v) ? 'd'
+        : (/수리실/.test(v) ? 'w'
+        : (/수리대기|고장|대기/.test(v) ? 'y' : ''))));
   return '<span class="pl ' + c + '">' + esc(v) + '</span>';
 }
 
