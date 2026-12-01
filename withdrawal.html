@@ -116,7 +116,8 @@
   .ltab th { position:sticky; top:0; background:#fff; font-size:11px; color:#718096; font-weight:700;
              text-align:left; padding:10px 8px 7px; border-bottom:1px solid #e2e8f0; white-space:nowrap; }
   /* 한 칸은 한 줄로 — 모델명·사유가 두 줄로 쪼개지지 않게 (넘치면 … 으로 줄이고 마우스를 올리면 전체가 뜬다) */
-  .ltab td { padding:7px 8px; border-bottom:1px solid #f1f5f9; white-space:nowrap; }
+  /* ★ 위쪽 통계 표는 숫자라 오른쪽 정렬이지만, 이 목록은 글자라 머리글과 같이 왼쪽으로 맞춘다 */
+  .ltab td { padding:7px 8px; border-bottom:1px solid #f1f5f9; white-space:nowrap; text-align:left; }
   .ltab tr:hover td { background:#f7fafc; }
   .ltab .cut { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:240px; }
   .ltab .cut.rs { max-width:330px; }
