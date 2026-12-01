@@ -111,6 +111,15 @@
   .lh .ls { font-size:12px; color:#94a3b8; margin-top:3px; }
   .lh button { border:none; background:#f1f5f9; color:#475569; border-radius:8px;
                font-size:14px; padding:7px 12px; cursor:pointer; font-family:inherit; flex:none; }
+  .lh .lrt { display:flex; align-items:center; gap:8px; flex:none; }
+  /* 상품화 대상만 / 전체 반출 — 기본은 '상품화 대상만' 이다 */
+  .ltg { display:flex; background:#edf2f7; border-radius:9px; padding:3px; gap:3px; }
+  .ltg button { background:transparent; color:#718096; font-size:12.5px; font-weight:700;
+                padding:6px 11px; border-radius:7px; }
+  .ltg button.on { background:#2b6cb0; color:#fff; box-shadow:0 1px 3px rgba(43,108,176,.35); }
+  /* 같은 기기가 여러 번 반출된 경우 — 가장 최근 것 한 줄만 두고 표시만 남긴다 */
+  .ltab .rp { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:10px;
+              background:#fef3c7; color:#92400e; font-size:10.5px; font-weight:800; }
   .lbody { padding:0 18px 16px; overflow:auto; }
   .ltab { width:100%; border-collapse:collapse; font-size:12.5px; min-width:1140px; }
   .ltab th { position:sticky; top:0; background:#fff; font-size:11px; color:#718096; font-weight:700;
@@ -177,7 +186,13 @@
   <div class="lbox" onclick="event.stopPropagation()">
     <div class="lh">
       <div><div class="lt" id="lTitle"></div><div class="ls" id="lSub"></div></div>
-      <button type="button" onclick="closeList()">✕ 닫기</button>
+      <div class="lrt">
+        <div class="ltg" id="lTg">
+          <button type="button" id="lTgTodo" class="on" onclick="setListMode('todo')">상품화 대상만</button>
+          <button type="button" id="lTgAll" onclick="setListMode('all')">전체 반출</button>
+        </div>
+        <button type="button" onclick="closeList()">✕ 닫기</button>
+      </div>
     </div>
     <div class="lbody" id="lBody"></div>
   </div>
@@ -375,6 +390,10 @@ function openList(f) {
   el('lTitle').textContent = (f.name ? f.name + ' · ' : '') + kindName(f.kind);
   el('lSub').textContent = '';
   el('lst').classList.remove('hide');
+  // 고른 보기 방식은 창을 다시 열어도 그대로 둔다 — 단추 모양만 맞춰 준다
+  var _a = el('lTgTodo'), _b = el('lTgAll');
+  if (_a) _a.className = (LMODE === 'todo' ? 'on' : '');
+  if (_b) _b.className = (LMODE === 'all' ? 'on' : '');
   var s = sess();
   if (!s) {
     el('lBody').innerHTML = '<div class="lneed"><div class="t">기기 하나하나를 보려면 로그인이 필요합니다</div>'
@@ -427,7 +446,53 @@ function coName(v) {
   return s || '-';
 }
 
+// 아직 손봐야 할 기기인가 — '상품화 대상만' 에서 쓰는 기준 (2026-12-01)
+//   빼는 것 : 임대중(이미 다시 나갔다) · 완료방 · PM 대기실(상품화까지 끝났다) · 폐기
+//   남기는 것: 창고 대기 · 수리대기 · 수리실(작업 중) · 대장에 없는 기기(어디 있는지 확인이 필요하다)
+function isTodo(p) {
+  var v = String(p == null ? '' : p).trim();
+  if (!v) return true;
+  if (/폐기|임대중/.test(v)) return false;
+  if (/완료|PM/i.test(v)) return false;
+  return true;
+}
+
+// 같은 기기를 가리키는 열쇠 — 시리얼이 가장 정확하고, 없으면 자산번호를 쓴다
+function devKey(r) {
+  var sn = String(r.serial || '').replace(/[\s-]/g, '').toUpperCase();
+  if (sn) return 'S' + sn;
+  var an = String(r.asset || '').replace(/[\s-]/g, '').toUpperCase();
+  return an ? 'A' + an : '';
+}
+
+// 같은 기기가 두 번 넘게 반출됐으면 가장 최근 것 한 줄만 남긴다.
+//   (예: 10/28 반출 → 수리 → 다시 임대 → 11/03 또 고장 반출 = 지금 할 일은 한 대다)
+//   몇 번 반출됐는지는 그 줄에 '2회 반출' 로 적어 둔다 — 숨긴 게 아니라 합친 것이다.
+function dedupe(rows) {
+  var seen = {}, out = [];
+  rows.forEach(function(r){
+    var k = devKey(r);
+    if (!k) { out.push(r); return; }
+    if (seen[k]) { seen[k].dup = (seen[k].dup || 1) + 1; return; }
+    var c = {};
+    for (var p in r) if (Object.prototype.hasOwnProperty.call(r, p)) c[p] = r[p];
+    seen[k] = c;
+    out.push(c);
+  });
+  return out;
+}
+
+var LMODE = 'todo', LCUR = null;
+function setListMode(m) {
+  LMODE = m;
+  var a = el('lTgTodo'), b = el('lTgAll');
+  if (a) a.className = (m === 'todo' ? 'on' : '');
+  if (b) b.className = (m === 'all' ? 'on' : '');
+  if (LCUR) renderList(LCUR);
+}
+
 function renderList(f) {
+  LCUR = f;
   var rows = LIST.filter(passTop).filter(function(r){
     if (f.key === 'region'   && (r.region   || '미지정')       !== f.name) return false;
     if (f.key === 'who'      && (r.who      || '담당자 미지정') !== f.name) return false;
@@ -440,9 +505,29 @@ function renderList(f) {
     return true;
   }).sort(function(a,b){ return String(b.ymd).localeCompare(String(a.ymd)); });
 
-  el('lSub').textContent = rows.length + '건 · 최근 반출부터';
+  // 반출 기록 전체(=통계 숫자와 같은 수) → 아직 할 일이 남은 것 → 같은 기기 합치기 순으로 줄인다
+  var all = rows.length;
+  if (LMODE === 'todo') rows = rows.filter(function(r){ return isTodo(r.place); });
+  var done = all - rows.length;
+  rows = dedupe(rows);
+  var merged = (LMODE === 'todo' ? all - done : all) - rows.length;
+
+  if (LMODE === 'todo') {
+    var note = [];
+    if (done)   note.push('끝난 기기 ' + done + '건');
+    if (merged) note.push('같은 기기 재반출 ' + merged + '건');
+    el('lSub').textContent = '상품화 대상 ' + rows.length + '건 · 전체 반출 ' + all + '건'
+      + (note.length ? ' (' + note.join(' · ') + ' 뺌)' : '');
+  } else {
+    el('lSub').textContent = '전체 반출 ' + all + '건'
+      + (merged ? ' · 같은 기기 ' + merged + '건 합침' : '') + ' · 최근 반출부터';
+  }
+
   if (!rows.length) {
-    el('lBody').innerHTML = '<div class="loading" style="padding:36px 10px">해당하는 기기가 없습니다</div>';
+    el('lBody').innerHTML = '<div class="loading" style="padding:36px 10px">'
+      + (LMODE === 'todo' && all
+          ? '지금 손볼 기기가 없습니다 — ' + all + '건 모두 끝났거나 다시 임대 나갔습니다.'
+          : '해당하는 기기가 없습니다') + '</div>';
     return;
   }
   var h = '<table class="ltab"><thead><tr><th>거래처</th><th>모델</th><th>자산번호</th><th>시리얼</th>'
@@ -458,7 +543,8 @@ function renderList(f) {
        + '<td>' + (r.who ? esc(r.who) : '<span class="dim">미지정</span>') + '</td>'
        + '<td class="' + (r.fault && !r.noReason ? 'ft' : 'dim') + '">'
        + '<div class="cut rs" title="' + esc(rs) + '">' + esc(rs) + '</div></td>'
-       + '<td class="dim">' + esc(String(r.ymd || '').slice(2).replace(/-/g,'/')) + '</td></tr>';
+       + '<td class="dim">' + esc(String(r.ymd || '').slice(2).replace(/-/g,'/'))
+       + (r.dup ? '<span class="rp">' + r.dup + '회 반출</span>' : '') + '</td></tr>';
   });
   el('lBody').innerHTML = h + '</tbody></table>';
 }
