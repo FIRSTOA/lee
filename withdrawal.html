@@ -130,14 +130,15 @@
   .ltab tr:hover td { background:#f7fafc; }
   .ltab .cut { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:240px; }
   .ltab .cut.rs { max-width:300px; }
-  /* 지금 어디 있는지 — 백오피스 재고 대장에서 가져온다 */
-  .ltab .pl { display:inline-block; padding:2px 8px; border-radius:11px; font-size:11px;
-              font-weight:700; background:#edf2f7; color:#4a5568; }
-  .ltab .pl.w { background:#ebf8ff; color:#2b6cb0; }   /* 수리실 — 지금 작업 중 */
-  .ltab .pl.y { background:#fffaf0; color:#b7791f; }   /* 수리대기 — 아직 손 안 댐 */
-  .ltab .pl.d { background:#f0fff4; color:#276749; }   /* 완료방·PM 대기실 — 처리 끝 */
-  .ltab .pl.r { background:#f7fafc; color:#a0aec0; }   /* 임대중 — 다시 나감 */
-  .ltab .pl.x { background:#fff5f5; color:#c53030; }   /* 폐기 */
+  /* 지금 어디 있는지 — 백오피스 재고 대장에서 가져온다 (목록 창·펼친 표에서 같이 쓴다) */
+  .pl { display:inline-block; padding:2px 8px; border-radius:11px; font-size:11px;
+        font-weight:700; background:#edf2f7; color:#4a5568; white-space:nowrap; }
+  .pl.w { background:#ebf8ff; color:#2b6cb0; }   /* 수리실 — 지금 작업 중 */
+  .pl.y { background:#fffaf0; color:#b7791f; }   /* 수리대기 — 아직 손 안 댐 */
+  .pl.d { background:#f0fff4; color:#276749; }   /* 완료방·PM 대기실 — 처리 끝 */
+  .pl.r { background:#f7fafc; color:#a0aec0; }   /* 임대중 — 다시 나감 */
+  .pl.x { background:#fff5f5; color:#c53030; }   /* 폐기 */
+  .pn { font-size:10.5px; font-weight:800; color:#4a5568; margin:0 4px 0 2px; }
   .ltab .co { font-weight:700; color:#1e293b; }
   .ltab .sn { font-family:ui-monospace,Consolas,monospace; font-size:11.5px; color:#2563eb; }
   .ltab .dim { color:#a0aec0; }
@@ -225,6 +226,20 @@ function tally(list, keyOf, labelOfEmpty) {
 // 줄을 눌렀을 때 펼쳐지는 상세 — 그 묶음에 들어간 기기를 모델별로 다시 센다.
 //   ※ 이 화면은 로그인 없이 열리므로 거래처명·시리얼·자산번호는 담지 않는다.
 //      그 정보는 백오피스 「반출기기 기번 보고」에서만 본다.
+// 묶인 줄의 '현재 위치' — 한 대면 창고 하나, 여러 대면 창고마다 대수를 붙여 보여 준다
+function placeSum(d) {
+  var ks = Object.keys(d.pl || {});
+  if (!ks.length) {
+    return sess() ? '<span class="dim">불러오는 중…</span>'
+                  : '<span class="dim">로그인하면 보입니다</span>';
+  }
+  ks.sort(function(a,b){ return d.pl[b] - d.pl[a] || (a < b ? -1 : 1); });
+  return ks.map(function(k){
+    var n = d.pl[k];
+    return placeCell(k === '기록 없음' ? '' : k) + (n > 1 ? '<span class="pn">' + n + '</span>' : '');
+  }).join(' ');
+}
+
 function detailHtml(g) {
   // ① 누가 요청했는지 — 영업팀이 요청한 건은 이름 없이 '담당자 미지정'으로 묶인다
   var who = {};
@@ -263,12 +278,16 @@ function detailHtml(g) {
   g.items.forEach(function(r){
     var k = (r.model || '(모델 미기재)') + '\u0000' + (r.brand || '모름') + '\u0000' + (r.category || '미분류');
     if (!by[k]) by[k] = { model:r.model || '(모델 미기재)', brand:r.brand || '모름',
-                          cat:r.category || '미분류', f:0, s:0, n:0, t:0, ym:{}, who:{} };
+                          cat:r.category || '미분류', f:0, s:0, n:0, t:0, ym:{}, who:{}, pl:{} };
     var d = by[k];
     if (r.noReason) d.n++; else if (r.fault) d.f++; else d.s++;
     d.t++;
     if (r.ym) d.ym[r.ym] = (d.ym[r.ym] || 0) + 1;
     if (r.who) d.who[r.who] = (d.who[r.who] || 0) + 1;
+    if (typeof r.place !== 'undefined') {
+      var pk = String(r.place || '').trim() || '기록 없음';
+      d.pl[pk] = (d.pl[pk] || 0) + 1;
+    }
   });
   var list = Object.keys(by).map(function(k){ return by[k]; })
                    .sort(function(a,b){ return b.t - a.t || (a.model < b.model ? -1 : 1); });
@@ -276,6 +295,7 @@ function detailHtml(g) {
         + '<div class="det-h" style="margin-top:14px">' + esc(g.name) + ' — 모델별 ' + list.length + '종 · ' + g.total + '건</div>'
         + '<table class="det-t"><thead><tr><th class="l">모델</th><th class="l">브랜드</th><th class="l">기종</th>'
         + '<th>고장</th><th>단순</th><th>미기재</th><th>합계</th>'
+        + '<th class="l">현재 위치</th>'
         + '<th class="l">요청자</th><th class="l">반출 시기</th></tr></thead><tbody>';
   list.forEach(function(d){
     var months = Object.keys(d.ym).sort().map(function(m){
@@ -290,6 +310,7 @@ function detailHtml(g) {
        + '<td' + (d.s ? '' : ' class="dim"') + '>' + d.s + '</td>'
        + '<td class="dim">' + d.n + '</td>'
        + '<td><b>' + d.t + '</b></td>'
+       + '<td class="l">' + placeSum(d) + '</td>'
        + '<td class="l">' + (who ? esc(who) : '<span class="dim">담당자 미지정</span>') + '</td>'
        + '<td class="l dim">' + esc(months) + '</td></tr>';
   });
@@ -556,6 +577,46 @@ function closeList(ev) {
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape') el('lst').classList.add('hide'); });
 
 var DET_SEQ = 0, DET_MAP = {};
+
+// ── 펼친 표에도 '지금 어디 있는지'를 붙인다 (2026-12-01) ─────────────────────
+//   창고 위치는 로그인한 분에게만 보여 준다 — 숫자용 자료(공개)에는 넣지 않는다.
+//   숫자용 자료에는 시리얼이 없어 바로 잇지 못한다. 두 자료는 같은 원본을 같은 순서로
+//   읽어 오므로 건수가 같으면 순서대로 잇고, 다르면 모델·반출일·요청자·지역으로 짝지운다.
+var PLACED = false, PLACING = false;
+function placeKey(r) {
+  return [r.model || '', r.ymd || '', r.who || '', r.region || ''].join('\u0000');
+}
+function attachPlaces() {
+  if (!LIST || !LIST.length || !ROWS.length) return;
+  if (LIST.length === ROWS.length) {
+    for (var i = 0; i < ROWS.length; i++) ROWS[i].place = LIST[i].place || '';
+  } else {
+    var q = {};
+    LIST.forEach(function(r){ var k = placeKey(r); (q[k] = q[k] || []).push(r.place || ''); });
+    ROWS.forEach(function(r){
+      var a = q[placeKey(r)];
+      r.place = (a && a.length) ? a.shift() : '';
+    });
+  }
+  PLACED = true;
+}
+// 펼칠 때 위치 자료가 아직 없으면 받아 온 뒤 그 칸만 다시 그린다
+function ensurePlaces(cb) {
+  if (PLACED || PLACING) { cb(false); return; }
+  var s = sess();
+  if (!s) { cb(false); return; }
+  if (LIST) { attachPlaces(); cb(true); return; }
+  PLACING = true;
+  fetch('/api/withdrawal-list', { headers: { Authorization: 'Bearer ' + s.token } })
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      PLACING = false;
+      if (j && j.ok) { LIST = j.rows || []; attachPlaces(); cb(true); }
+      else cb(false);
+    })
+    .catch(function(){ PLACING = false; cb(false); });
+}
+
 function toggleDet(id) {
   var tr = el(id);
   if (!tr) return;
@@ -563,6 +624,16 @@ function toggleDet(id) {
   var td = tr.getElementsByTagName('td')[0];
   if (!td.innerHTML) td.innerHTML = detailHtml(DET_MAP[id]);   // 누를 때 만든다 (처음부터 다 만들면 느리다)
   tr.style.display = '';
+  // 위치를 아직 못 받았으면 받아 온 뒤 이 표를 다시 그린다 (한 번만 받는다)
+  ensurePlaces(function(changed){
+    if (!changed) return;
+    for (var k in DET_MAP) {
+      var row = el(k);
+      if (!row) continue;
+      var cell = row.getElementsByTagName('td')[0];
+      if (cell && cell.innerHTML) cell.innerHTML = detailHtml(DET_MAP[k]);
+    }
+  });
 }
 
 // 고장률이 가장 높은 줄을 한 문장으로 짚어 준다 (모수 5건 이상만)
