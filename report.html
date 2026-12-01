@@ -98,6 +98,11 @@
   .wd-bars i:last-child { margin-right:0; }
   .wd-f { background:#e53e3e; } .wd-s { background:#4a5568; } .wd-n { background:#cbd5e0; }
   .wd-rate.hi { color:#c53030; font-weight:800; } .wd-rate.lo { color:#2f855a; font-weight:800; } .wd-rate.mid { color:#4a5568; font-weight:700; }
+  /* 지난주 같은 요일까지와 견준 증감 — 반출이 늘면 빨강(수리·오버홀로 들어온다), 줄면 초록 */
+  .wd-up { color:#c53030; font-weight:800; font-size:11.5px; }
+  .wd-dn { color:#2f855a; font-weight:800; font-size:11.5px; }
+  .wd-eq { color:#cbd5e0; font-weight:700; font-size:11.5px; }
+  .wd-k .k .vv .wd-up, .wd-k .k .vv .wd-dn, .wd-k .k .vv .wd-eq { font-size:13px; }
   .wd-note { border-left:4px solid #e53e3e; background:#fff5f5; border-radius:0 8px 8px 0;
              padding:9px 13px; font-size:12px; color:#9b2c2c; line-height:1.65; margin-top:10px; }
   .foot { padding:11px 18px 12px; background:#f7fafc; color:#a0aec0; font-size:11px;
@@ -278,11 +283,31 @@ function withdrawalBlock(wd){
   const _n = new Date();
   const _sun = new Date(_n.getFullYear(), _n.getMonth(), _n.getDate() - _n.getDay());
   const _p = x => (x<10?'0':'')+x;
-  const WK = _sun.getFullYear()+'-'+_p(_sun.getMonth()+1)+'-'+_p(_sun.getDate());
+  const _ymd = d => d.getFullYear()+'-'+_p(d.getMonth()+1)+'-'+_p(d.getDate());
+  const WK = _ymd(_sun);
   const wkRows = rows.filter(r => r.ymd && r.ymd >= WK);
   const WF = wkRows.filter(r=>r.fault && !r.noReason).length;
   const WN = wkRows.filter(r=>r.noReason).length;
   const WS = wkRows.length - WF - WN;
+
+  // 지난주 '같은 요일까지'와 견준다 (2026-12-01 추가)
+  //   금요일 보고 시점에 이번 주는 아직 5일치뿐이다. 지난주 7일치와 그냥 견주면
+  //   늘어난 주에도 '줄었다'로 찍힌다. 그래서 지난주도 같은 요일까지만 센다.
+  const _lsunD = new Date(_sun.getFullYear(), _sun.getMonth(), _sun.getDate()-7);
+  const PV_A = _ymd(_lsunD);
+  const PV_B = _ymd(new Date(_sun.getFullYear(), _sun.getMonth(), _sun.getDate()-7+_n.getDay()));
+  const pvRows = rows.filter(r => r.ymd && r.ymd >= PV_A && r.ymd <= PV_B);
+
+  const wkBy = {}, pvBy = {};
+  wkRows.forEach(r => { const k = r.region||'미지정'; wkBy[k] = (wkBy[k]||0)+1; });
+  pvRows.forEach(r => { const k = r.region||'미지정'; pvBy[k] = (pvBy[k]||0)+1; });
+
+  // 늘어난 반출은 빨강(그만큼 수리·오버홀로 들어온다), 줄어든 쪽은 초록
+  function delta(now, prev){
+    const d = now - prev;
+    if(!d) return '<span class="wd-eq">―</span>';
+    return '<span class="'+(d>0?'wd-up':'wd-dn')+'">'+(d>0?'▲':'▼')+Math.abs(d)+'</span>';
+  }
 
   // 지역별로 센다
   const map = {};
@@ -317,8 +342,9 @@ function withdrawalBlock(wd){
     + '큰 숫자는 <b>이번 주</b>, 작은 글씨가 전체 누계입니다</div>';
 
   h += '<div class="wd-k">'
-    + '<div class="k t"><div class="lb">전체 반출</div><div class="vv">'+wkRows.length+'건</div>'
-    + '<div class="sub">이번 주 · 누계 '+rows.length+'건</div></div>'
+    + '<div class="k t"><div class="lb">전체 반출</div>'
+    + '<div class="vv">'+wkRows.length+'건 '+delta(wkRows.length, pvRows.length)+'</div>'
+    + '<div class="sub">이번 주 · 지난주 같은 기간 '+pvRows.length+'건 · 누계 '+rows.length+'건</div></div>'
     + '<div class="k f"><div class="lb">고장 반출</div><div class="vv">'+WF+'건</div>'
     + '<div class="sub">이번 주 · 누계 '+F+'건'
     + (BASE?(' (사유 적힌 '+BASE+'건 중 <b>'+Math.round(F/BASE*100)+'%</b>)'):'')+'</div></div>'
@@ -329,18 +355,21 @@ function withdrawalBlock(wd){
   h += '<div class="wd-lg"><span><i class="wd-f"></i>고장 반출</span>'
     + '<span><i class="wd-s"></i>단순 반출</span><span><i class="wd-n"></i>사유 미기재</span></div>';
 
-  h += '<div class="wd-d" style="margin:2px 0 7px">지역별 — <b>전체 누계</b> 기준입니다 '
-     + '(한 주치만 보면 지역당 몇 건뿐이라 고장률이 들쭉날쭉합니다)</div>';
-  h += '<table><thead><tr><th class="name">지역</th><th style="width:30%">구성</th>'
-    + '<th>고장</th><th>단순</th><th>미기재</th><th>합계</th><th>고장률</th></tr></thead><tbody>';
+  h += '<div class="wd-d" style="margin:2px 0 7px">지역별 — 고장·단순·합계·고장률은 <b>전체 누계</b>, '
+     + '맨 오른쪽은 <b>이번 주 대수</b>와 <b>지난주 같은 요일까지</b>와 견준 증감입니다</div>';
+  h += '<table><thead><tr><th class="name">지역</th><th style="width:26%">구성</th>'
+    + '<th>고장</th><th>단순</th><th>미기재</th><th>합계</th><th>고장률</th>'
+    + '<th>이번 주</th></tr></thead><tbody>';
   list.forEach(g=>{
+    const wn = wkBy[g.name]||0, pn = pvBy[g.name]||0;
     h += '<tr><td class="name">'+g.name+'</td>'
        + '<td>'+bars(g)+'</td>'
        + '<td'+(g.f?'':' class="dash"')+'>'+g.f+'</td>'
        + '<td'+(g.s?'':' class="dash"')+'>'+g.s+'</td>'
        + '<td class="dash">'+g.n+'</td>'
        + '<td><b>'+g.t+'</b></td>'
-       + rateCell(g) + '</tr>';
+       + rateCell(g)
+       + '<td'+(wn?'':' class="dash"')+'><b>'+wn+'</b> '+delta(wn, pn)+'</td></tr>';
   });
   h += '</tbody></table>';
 
