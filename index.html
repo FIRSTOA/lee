@@ -85,7 +85,8 @@
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
   table th, table td { padding: 6px 8px; border-bottom: 1px solid #edf2f7; text-align: center; }
   table th { background: #f7fafc; font-weight: 600; color: #4a5568; position: sticky; top: 0; }
-  table td.num { text-align: right; }
+  /* 숫자 칸은 오른쪽 정렬 — 머리글도 같이 오른쪽이어야 값과 어긋나지 않는다 (2026-12-01) */
+  table td.num, table th.num { text-align: right; }
   .scroll { max-height: 380px; overflow: auto; }
   .card[data-card-id="quotaTable"] .scroll { max-height: 70vh; }
   .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; color: #fff; }
@@ -110,7 +111,9 @@
   .modal .qtable { width: 100%; border-collapse: collapse; margin: 12px 0; }
   .modal .qtable th, .modal .qtable td { padding: 6px 8px; border-bottom: 1px solid #edf2f7; font-size: 13px; }
   .modal .qtable th { background: #f7fafc; text-align: left; color: #4a5568; }
-  .modal .qtable td { vertical-align: middle; }
+  /* 이 표의 머리글은 왼쪽이다 — 값도 왼쪽으로 맞춘다 (숫자·버튼 칸만 오른쪽) */
+  .modal .qtable td { vertical-align: middle; text-align: left; }
+  .modal .qtable td.num { text-align: right; }
   .modal .qtable td.actions { text-align: right; }
   .modal .qtable .del-btn { background: #fed7d7; color: #c53030; border: none; padding: 4px 10px; border-radius: 3px; cursor: pointer; font-size: 11px; }
   .modal .qtable .del-btn:hover { background: #feb2b2; }
@@ -394,7 +397,7 @@
         <h3><span class="title-text">부서별 상세 통계</span><span class="card-controls"><button class="hide-btn" title="숨기기">×</button><button class="drag-handle" title="드래그하여 이동">☰</button></span></h3>
         <div class="scroll">
           <table id="deptTable">
-            <thead><tr><th>부서</th><th>건수</th><th>오버홀</th><th>수리</th><th>리페어</th><th>소요시간(분)</th></tr></thead>
+            <thead><tr><th>부서</th><th class="num">건수</th><th class="num">오버홀</th><th class="num">수리</th><th class="num">리페어</th><th class="num">소요시간(분)</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -403,7 +406,7 @@
         <h3><span class="title-text">담당자별 상세 통계</span><span class="card-controls"><button class="hide-btn" title="숨기기">×</button><button class="drag-handle" title="드래그하여 이동">☰</button></span></h3>
         <div class="scroll">
           <table id="personTable">
-            <thead><tr><th>담당자</th><th>건수</th><th>오버홀</th><th>수리</th><th>리페어</th><th>소요시간(분)</th></tr></thead>
+            <thead><tr><th>담당자</th><th class="num">건수</th><th class="num">오버홀</th><th class="num">수리</th><th class="num">리페어</th><th class="num">소요시간(분)</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -462,7 +465,7 @@
           <button type="button" class="clr" id="dpFindClr">지우기</button>
         </div>
         <div class="scroll" style="max-height:300px">
-          <table id="dpListTable"><thead><tr><th>날짜</th><th>담당자</th><th>부서</th><th style="text-align:left">기종</th><th style="text-align:left">시리얼 (S/N)</th><th>자산번호</th><th>소요시간</th></tr></thead><tbody></tbody></table>
+          <table id="dpListTable"><thead><tr><th>날짜</th><th>담당자</th><th>부서</th><th style="text-align:left">기종</th><th style="text-align:left">시리얼 (S/N)</th><th>자산번호</th><th class="num">소요시간</th></tr></thead><tbody></tbody></table>
         </div>
       </div>
       <div class="card full-width" data-card-id="repairStats" data-card-name="리페어 통계">
@@ -495,7 +498,7 @@
           <button type="button" class="clr" id="rpFindClr">지우기</button>
         </div>
         <div class="scroll" style="max-height:300px">
-          <table id="rpListTable"><thead><tr><th>날짜</th><th>담당자</th><th>부서</th><th style="text-align:left">모델</th><th style="text-align:left">부품</th><th>소요시간</th></tr></thead><tbody></tbody></table>
+          <table id="rpListTable"><thead><tr><th>날짜</th><th>담당자</th><th>부서</th><th style="text-align:left">모델</th><th style="text-align:left">부품</th><th class="num">소요시간</th></tr></thead><tbody></tbody></table>
         </div>
       </div>
       <div class="card full-width" data-card-id="modelTable" data-card-name="기종별 오버홀 통계">
@@ -509,7 +512,7 @@
         </div>
         <div class="scroll">
           <table id="modelTable">
-            <thead><tr><th>모델명</th><th>총 작업수</th></tr></thead>
+            <thead><tr><th style="text-align:left">모델명</th><th class="num">총 작업수</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -518,7 +521,7 @@
         <h3><span class="title-text">원본 데이터 (필터 적용)</span><span class="card-controls"><button class="hide-btn" title="숨기기">×</button><button class="drag-handle" title="드래그하여 이동">☰</button></span></h3>
         <div class="scroll">
           <table id="rawTable">
-            <thead><tr><th>번호</th><th>날짜</th><th>년</th><th>월</th><th>주차</th><th>담당자</th><th>부서</th><th>오버홀품목</th><th>수리품목</th><th>유형</th><th>소요시간</th></tr></thead>
+            <thead><tr><th>번호</th><th>날짜</th><th>년</th><th>월</th><th>주차</th><th>담당자</th><th>부서</th><th>오버홀품목</th><th>수리품목</th><th>유형</th><th class="num">소요시간</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -1082,7 +1085,9 @@ function renderModelTable() {
   if (!tbl) return;
   const thead = tbl.querySelector('thead'); thead.innerHTML = '';
   const hdrRow = document.createElement('tr');
-  hdrRow.innerHTML = '<th>' + (byBrand ? '브랜드' : '모델명') + '</th><th>총</th>' + months.map(mo => '<th>' + mo + '</th>').join('');
+  // 머리글 정렬을 값과 맞춘다 — 이름 칸은 왼쪽, 숫자 칸은 오른쪽 (2026-12-01)
+  hdrRow.innerHTML = '<th style="text-align:left">' + (byBrand ? '브랜드' : '모델명')
+    + '</th><th class="num">총</th>' + months.map(mo => '<th class="num">' + mo + '</th>').join('');
   thead.appendChild(hdrRow);
   const tb = tbl.querySelector('tbody'); tb.innerHTML = '';
   sorted.forEach(k => {
