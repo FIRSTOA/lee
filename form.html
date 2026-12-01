@@ -545,6 +545,15 @@
   @keyframes svspin{to{transform:rotate(360deg);}}
   #saving-overlay .sv-title{font-size:17px;font-weight:800;color:#1a202c;margin-bottom:6px;}
   #saving-overlay .sv-step{font-size:13px;color:#4a5568;line-height:1.5;min-height:20px;}
+  #saving-overlay .sv-sub{font-size:12px;color:#a0aec0;line-height:1.5;min-height:17px;margin-top:3px;}
+  /* 진행 막대 — 보내는 동안은 '실제로 보낸 양', 서버가 적는 동안은 물결 */
+  #saving-overlay .sv-bar{height:9px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin:13px 0 7px;}
+  #saving-overlay .sv-fill{height:100%;width:0;border-radius:999px;background:#2b6cb0;transition:width .18s ease;}
+  #saving-overlay .sv-bar.wait .sv-fill{width:100%;
+    background:linear-gradient(90deg,#cfe3f5 0%,#2b6cb0 45%,#cfe3f5 90%);
+    background-size:230% 100%;animation:svwave 1.15s linear infinite;}
+  @keyframes svwave{from{background-position:115% 0;}to{background-position:-115% 0;}}
+  #saving-overlay .sv-pct{font-size:12.5px;font-weight:800;color:#2b6cb0;min-height:17px;}
   #saving-overlay .sv-warn{font-size:12px;color:#a0aec0;margin-top:12px;}
 
   /* ===== 2026-11-24 추가 : 재오버홀 이력 띠 + 자산번호 확인 창 =====
@@ -675,6 +684,9 @@
     <div class="sv-spin"></div>
     <div class="sv-title">저장 중입니다</div>
     <div class="sv-step" id="saving-step">잠시만 기다려 주세요…</div>
+    <div class="sv-sub" id="saving-sub"></div>
+    <div class="sv-bar wait" id="saving-bar"><div class="sv-fill" id="saving-fill"></div></div>
+    <div class="sv-pct" id="saving-pct"></div>
     <div class="sv-warn">저장이 끝날 때까지 앱을 닫지 마세요</div>
   </div>
 </div>
@@ -2918,18 +2930,137 @@ document.getElementById('btn-submit').onclick = showPreview;
 document.getElementById('btn-cancel-preview').onclick = () => { window.ckReturnAfterSave = false; document.getElementById('preview-modal').classList.add('hidden'); };
 document.getElementById('preview-modal').onclick = (e) => { if (e.target.id === 'preview-modal') document.getElementById('preview-modal').classList.add('hidden'); };
 // === 저장 중 표시 ===
-function savingShow(step){
+//   (2026-12-01) 보내는 동안은 '폰에서 서버로 실제로 보낸 양'을 퍼센트로 보여 준다.
+//   사진 4장을 한 덩어리로 묶어 한 번에 보내기 때문에, '몇 번째 사진'은 지어낸 숫자가 아니라
+//   보낸 바이트가 어느 사진 구간에 들어왔는지로 판정한다.
+//   다 보낸 뒤 서버가 시트·드라이브에 적는 시간은 진행률을 알 수 없다 — 그 구간은 물결 막대와
+//   경과 시간으로 '멈춘 게 아니라 일하는 중'임을 보여 준다.
+var _svTick = null, _svT0 = 0;
+function _svClock(label){
+  _svT0 = Date.now();
+  if (_svTick) clearInterval(_svTick);
+  var pc = document.getElementById('saving-pct');
+  var paint = function(){
+    var s = Math.round((Date.now() - _svT0) / 1000);
+    if (pc) pc.textContent = label + ' · ' + s + '초';
+  };
+  paint();
+  _svTick = setInterval(paint, 1000);
+}
+function _svClockStop(){ if (_svTick) { clearInterval(_svTick); _svTick = null; } }
+
+function savingShow(step, sub){
   var ov = document.getElementById('saving-overlay');
   if (ov) ov.classList.add('show');
-  savingStep(step || '잠시만 기다려 주세요…');
+  savingStep(step || '잠시만 기다려 주세요…', sub);
+  savingWait();
 }
-function savingStep(text){
+function savingStep(text, sub){
   var el = document.getElementById('saving-step');
   if (el) el.textContent = text;
+  var s = document.getElementById('saving-sub');
+  if (s) s.textContent = sub || '';
+}
+// 몇 %까지 보냈는지 — 지어낸 값이 아니라 실제 전송량
+function savingPct(pct){
+  _svClockStop();
+  var p = Math.max(0, Math.min(100, pct));
+  var bar = document.getElementById('saving-bar');
+  var fill = document.getElementById('saving-fill');
+  var pc = document.getElementById('saving-pct');
+  if (bar) bar.classList.remove('wait');
+  if (fill) fill.style.width = p + '%';
+  if (pc) pc.textContent = Math.round(p) + '%';
+}
+// 진행률을 알 수 없는 구간 — 물결 막대 + 경과 시간
+function savingWait(label){
+  _svClockStop();
+  var bar = document.getElementById('saving-bar');
+  var fill = document.getElementById('saving-fill');
+  var pc = document.getElementById('saving-pct');
+  if (bar) bar.classList.add('wait');
+  if (fill) fill.style.width = '100%';
+  if (pc) pc.textContent = '';
+  if (label) _svClock(label);
 }
 function savingHide(){
+  _svClockStop();
   var ov = document.getElementById('saving-overlay');
   if (ov) ov.classList.remove('show');
+  savingStep('잠시만 기다려 주세요…', '');
+  savingWait();
+}
+
+// 사진 칸 이름 — 화면에 적힌 말과 똑같이 쓴다
+var PHOTO_LABEL = { 'front-cover':'전면 앞커버', 'side-door':'측면 도어',
+                    'adf-cover':'ADF 커버', 'color-chart':'4색 색상표' };
+
+// 보낸 양이 몇 번째 사진까지 왔는지 알려면, 보낼 글자 안에서 각 사진이 어디서 끝나는지를
+// 미리 알아야 한다. 여기서 그 '끝 지점'을 전체 대비 비율로 구해 둔다.
+function photoMarks(photos, body){
+  var marks = [], used = [], i, total = body.length;
+  var slots = Object.keys(photos || {});
+  for (i = 0; i < slots.length; i++) {
+    var p = photos[slots[i]];
+    var url = p && (typeof p === 'string' ? p : p.dataUrl);
+    if (url && url.length > 200) used.push({ slot: slots[i], url: url });
+  }
+  for (i = 0; i < used.length; i++) {
+    var at = body.indexOf(used[i].url.slice(0, 80));
+    if (at < 0) continue;
+    marks.push({ label: PHOTO_LABEL[used[i].slot] || '사진',
+                 end: (at + used[i].url.length) / total });
+  }
+  marks.sort(function(a,b){ return a.end - b.end; });
+  for (i = 0; i < marks.length; i++) { marks[i].no = i + 1; marks[i].of = marks.length; }
+  return marks;
+}
+
+// 보내는 동안의 진행률은 fetch 로는 받을 수 없다(보낸 양을 알려 주지 않는다).
+// XMLHttpRequest 는 알려 준다. 보내는 내용·방식(본문 그대로, 리다이렉트 따라가기,
+// Content-Type 을 정하지 않아 CORS 사전 요청을 피하는 것)은 전과 똑같다.
+function postWithProgress(url, body, marks){
+  return new Promise(function(resolve, reject){
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', url, true);
+    xhr.upload.onprogress = function(e){
+      if (!e.lengthComputable || !e.total) return;
+      var r = e.loaded / e.total;
+      savingPct(r * 100);
+      if (!marks || !marks.length) { savingStep('작업 기록을 보내는 중…', ''); return; }
+      var cur = marks[marks.length - 1], k;
+      for (k = 0; k < marks.length; k++) { if (r <= marks[k].end) { cur = marks[k]; break; } }
+      savingStep('사진 ' + cur.no + '/' + cur.of + '장 보내는 중', cur.label);
+    };
+    xhr.upload.onload = function(){
+      savingPct(100);
+      savingStep('다 보냈습니다 — 시트에 기록하는 중',
+                 '이 단계가 가장 오래 걸립니다. 그대로 두세요.');
+      setTimeout(function(){ savingWait('기록 중'); }, 500);
+    };
+    xhr.onload = function(){
+      var t = String(xhr.responseText || '');
+      try { resolve(JSON.parse(t)); }
+      catch (e) { reject(new Error('서버 응답을 읽지 못했습니다: ' + t.slice(0, 120))); }
+    };
+    xhr.onerror = function(){ reject(new Error('XHR_FAILED')); };
+    xhr.ontimeout = function(){ reject(new Error('XHR_FAILED')); };
+    xhr.send(body);
+  });
+}
+
+// 진행률을 보여 주는 새 방식으로 보내되, 그게 막히면 전에 쓰던 방식으로 곧바로 다시 보낸다.
+//   ★ 저장은 절대 실패하면 안 된다 — 진행률은 '있으면 좋은 것'이고 저장이 먼저다.
+async function postSave(url, body, marks){
+  try {
+    return await postWithProgress(url, body, marks);
+  } catch (e) {
+    if (String(e && e.message) !== 'XHR_FAILED') throw e;
+    savingStep('다시 보내는 중', '진행률 표시 없이 보냅니다 — 저장은 그대로 됩니다');
+    savingWait('보내는 중');
+    const resp = await fetch(url, { method: 'POST', body: body, redirect: 'follow' });
+    return await resp.json();
+  }
 }
 
 document.getElementById('btn-confirm-preview').onclick = async () => {
@@ -2940,7 +3071,8 @@ document.getElementById('btn-confirm-preview').onclick = async () => {
   confirmBtn.disabled = true;
   cancelBtn.disabled = true;
   const _photoN = Object.keys(photoData).filter(function(s){ return photoData[s]; }).length;
-  savingShow(_photoN ? ('작업 기록과 사진 ' + _photoN + '장을 저장하는 중…') : '작업 기록을 저장하는 중…');
+  savingShow(_photoN ? ('작업 기록과 사진 ' + _photoN + '장을 보낼 준비 중…') : '작업 기록을 보낼 준비 중…',
+             _photoN ? '사진을 묶는 중입니다' : '');
   try {
     const d = collectInputs();
     const payload = {
@@ -2972,16 +3104,14 @@ document.getElementById('btn-confirm-preview').onclick = async () => {
       stockSheet: saveConfig.stockSheet,
       stockTab: saveConfig.stockTab
     };
-    const resp = await fetch(saveConfig.scriptUrl, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-      redirect: 'follow'
-      // Content-Type을 명시하지 않음 — 기본 text/plain으로 CORS preflight 회피
-    });
-    const result = await resp.json();
+    // Content-Type을 명시하지 않음 — 기본 text/plain으로 CORS preflight 회피 (전과 같다)
+    const _body = JSON.stringify(payload);
+    const _marks = photoMarks(payload.photos, _body);
+    const result = await postSave(saveConfig.scriptUrl, _body, _marks);
     if (result.ok) {
       // 확인서(리스트) 저장 — 실패해도 조용히 넘기지 않고 재시도·보관·경고
-      savingStep('확인서를 저장하는 중…');
+      savingStep('확인서를 저장하는 중', '거의 끝났습니다');
+      savingWait('확인서 저장 중');
       const ckRow = result.row || editingRow;
       const ckRes = await saveChecklistSafe(collectInputs(), ckRow);
       const ckOk = !ckRes.failed;
