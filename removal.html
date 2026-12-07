@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2b6cb0">
+<title>부품 취외 관리</title>
+<style>
+  * { box-sizing:border-box; }
+  body, body * { word-break:keep-all; overflow-wrap:break-word; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;
+         background:#f5f7fa; color:#222; -webkit-text-size-adjust:100%; }
+
+  header { background:linear-gradient(135deg,#2c5282,#2b6cb0); color:#fff; padding:18px 28px;
+           box-shadow:0 2px 8px rgba(0,0,0,.08); display:flex; justify-content:space-between;
+           align-items:center; flex-wrap:wrap; gap:12px; }
+  header h1 { margin:0; font-size:21px; font-weight:700; letter-spacing:-.3px; }
+  header .sub { font-size:12.5px; opacity:.85; margin-top:3px; }
+  .hdr-right { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .hdr-link { background:rgba(255,255,255,.18); color:#fff; text-decoration:none; padding:7px 14px;
+              border-radius:5px; font-size:13px; font-weight:600; border:1px solid rgba(255,255,255,.25); }
+  .hdr-link:hover { background:rgba(255,255,255,.3); }
+  .updated { background:rgba(255,255,255,.15); padding:6px 14px; border-radius:5px; font-size:12px; }
+
+  .wrap { padding:16px 28px 60px; max-width:1180px; margin:0 auto; }
+  @media (max-width:640px){ header{padding:14px 16px} .wrap{padding:12px 14px 50px} header h1{font-size:18px} }
+
+  .loading { text-align:center; color:#a0aec0; padding:50px 10px; font-size:14px; line-height:1.8; }
+
+  /* 로그인 안내 */
+  .need { background:#fff; border-radius:10px; text-align:center; padding:40px 18px 44px;
+          box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .need .t { font-size:15px; font-weight:700; color:#2d3748; }
+  .need .d { font-size:12.5px; color:#94a3b8; margin:8px 0 18px; line-height:1.8; }
+  .need a { display:inline-block; background:#2b6cb0; color:#fff; text-decoration:none;
+            padding:11px 22px; border-radius:8px; font-size:14px; font-weight:700; }
+
+  /* 탭 */
+  .tabs { display:flex; gap:5px; background:#e2e8f0; border-radius:9px; padding:4px; margin-bottom:16px; }
+  .tabs button { flex:1; border:none; background:transparent; color:#64748b; font-family:inherit;
+                 font-size:13.5px; font-weight:700; padding:10px 8px; border-radius:7px; cursor:pointer; }
+  .tabs button.on { background:#fff; color:#1e293b; box-shadow:0 1px 3px rgba(0,0,0,.1); }
+
+  input[type=text], input[type=date], select {
+    border:1px solid #cbd5e0; border-radius:8px; padding:10px 12px; font-size:13.5px;
+    font-family:inherit; background:#fff; color:#1e293b; width:100%; }
+
+  .kpis { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; margin-bottom:14px; }
+  @media (max-width:980px){ .kpis { grid-template-columns:repeat(3,1fr); } }
+  @media (max-width:560px){ .kpis { grid-template-columns:repeat(2,1fr); } }
+  .kpi { background:#fff; padding:13px 14px; border-radius:9px; box-shadow:0 1px 3px rgba(0,0,0,.06);
+         border:2px solid transparent; cursor:pointer; }
+  .kpi:hover { border-color:#cbd5e0; }
+  .kpi.on { border-color:#2b6cb0; background:#f7fbff; }
+  .kpi.red { background:#fffafa; }
+  .kpi .l { font-size:11.5px; color:#718096; font-weight:700; }
+  .kpi .v { font-size:24px; font-weight:800; letter-spacing:-1px; margin:4px 0 1px; line-height:1.2; }
+  .kpi.red .v { color:#c53030; }
+  .kpi .f { font-size:11px; color:#a0aec0; }
+
+  .card { background:#fff; padding:16px 18px; border-radius:9px; box-shadow:0 1px 3px rgba(0,0,0,.06); margin-bottom:14px; }
+  .card h3 { margin:0 0 3px; font-size:15px; color:#2d3748; }
+  .card .desc { font-size:12px; color:#a0aec0; margin:0 0 13px; line-height:1.65; }
+
+  .legend { display:flex; gap:15px; flex-wrap:wrap; font-size:12px; color:#718096; margin-bottom:12px; }
+  .legend span { display:flex; align-items:center; gap:6px; }
+  .legend b { width:9px; height:9px; border-radius:2px; display:block; }
+
+  .tw { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; min-width:760px; }
+  th { font-size:11.5px; color:#718096; font-weight:700; text-align:left; padding:9px 14px;
+       border-bottom:1px solid #e2e8f0; white-space:nowrap; }
+  td { padding:10px 14px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
+  /* 숫자 칸은 머리글·값 모두 오른쪽. 옆이 글자 칸이면 붙어 보이므로 오른쪽 여백을 둔다 */
+  th.num, td.num { text-align:right; padding-right:18px; white-space:nowrap; }
+  tr.clk { cursor:pointer; }
+  tr.clk:hover td { background:#f7fafc; }
+  .mdl { font-weight:800; color:#1a202c; }
+  .dim { color:#a0aec0; }
+  .o-n { color:#c53030; font-weight:800; }
+  .d-n { color:#2f855a; font-weight:700; }
+
+  .bar { height:9px; background:#edf2f7; border-radius:999px; overflow:hidden; display:flex; min-width:70px; }
+  .bar i { display:block; height:100%; }
+  .bar i.o { background:#e53e3e; } .bar i.d { background:#38a169; } .bar i.x { background:#a0aec0; }
+
+  .det { background:#f8fafc; } .det td { padding:0; }
+  .detin { padding:14px 16px 16px; }
+  .detin h4 { margin:0 0 9px; font-size:13px; font-weight:800; color:#2d3748; }
+  .detin table { background:#fff; border-radius:8px; }
+  .detin th { background:#fff; }
+
+  /* 취외 건 카드 */
+  .item { background:#fff; border:1px solid #e2e8f0; border-left-width:4px; border-radius:10px;
+          padding:14px 16px; margin-bottom:10px; }
+  .item.s-taken { border-left-color:#e53e3e; }
+  .item.s-ordered { border-left-color:#dd6b20; }
+  .item.s-restored { border-left-color:#38a169; }
+  .item.s-impossible { border-left-color:#718096; }
+  .item .l1 { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:6px; }
+  .item .nm { font-size:14.5px; font-weight:800; color:#1a202c; line-height:1.4; }
+  .item .sn { font-family:ui-monospace,Consolas,monospace; font-size:11.5px; color:#2563eb; margin-top:2px; }
+  .st { font-size:11px; font-weight:800; padding:4px 10px; border-radius:999px; white-space:nowrap; flex:none; }
+  .st.taken { background:#fff5f5; color:#c53030; }
+  .st.ordered { background:#fffaf0; color:#b7791f; }
+  .st.restored { background:#f0fff4; color:#276749; }
+  .st.impossible { background:#edf2f7; color:#4a5568; }
+  .pbox { display:flex; gap:5px; flex-wrap:wrap; margin:6px 0 2px; }
+  .pt { background:#edf2f7; color:#2d3748; font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:8px; }
+  .kv { display:flex; gap:9px; font-size:12.5px; line-height:1.75; margin-top:4px; }
+  .kv .k { width:52px; flex:none; color:#a0aec0; font-weight:700; }
+  .kv .v { color:#4a5568; min-width:0; }
+  .kv.hot .v { color:#c53030; }
+  .wh { display:inline-block; background:#edf2f7; color:#4a5568; font-size:11px; font-weight:700;
+        padding:2px 9px; border-radius:11px; white-space:nowrap; }
+  .wh.m { background:#fffaf0; color:#b7791f; }
+  .arrow { color:#a0aec0; margin:0 5px; }
+  .acts { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .acts button { flex:1; min-width:100px; border:1px solid #cbd5e0; background:#fff; color:#4a5568;
+                 font-family:inherit; font-size:13px; font-weight:700; padding:11px 8px;
+                 border-radius:8px; cursor:pointer; }
+  .acts button.p { background:#2f855a; color:#fff; border-color:#2f855a; }
+  .acts button.o { background:#dd6b20; color:#fff; border-color:#dd6b20; }
+  .acts button:disabled { opacity:.5; cursor:default; }
+  .empty { text-align:center; color:#a0aec0; font-size:13.5px; padding:40px 12px; line-height:1.9; }
+
+  /* 작은 확인 창 */
+  .ovl { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:5000; display:flex;
+         align-items:center; justify-content:center; padding:18px; }
+  .ovl.hide { display:none; }
+  .box { background:#fff; border-radius:13px; width:100%; max-width:380px; padding:22px 22px 18px;
+         box-shadow:0 18px 44px rgba(0,0,0,.3); }
+  .box h4 { margin:0 0 5px; font-size:16px; font-weight:800; color:#1a202c; }
+  .box .d { font-size:12.5px; color:#718096; line-height:1.7; margin-bottom:14px; }
+  .box .lb { font-size:12px; font-weight:700; color:#4a5568; margin:12px 0 6px; }
+  .pick { display:flex; gap:7px; }
+  .pick button { flex:1; border:1px solid #cbd5e0; background:#fff; color:#4a5568; font-family:inherit;
+                 font-size:13px; font-weight:700; padding:11px 6px; border-radius:8px; cursor:pointer; }
+  .pick button.on { background:#2b6cb0; color:#fff; border-color:#2b6cb0; }
+  .box .btns { display:flex; gap:8px; margin-top:18px; }
+  .box .btns button { flex:1; border:none; border-radius:9px; padding:12px; font-family:inherit;
+                      font-size:14px; font-weight:800; cursor:pointer; }
+  .box .btns .go { background:#2f855a; color:#fff; }
+  .box .btns .no { background:#edf2f7; color:#4a5568; }
+
+  .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:26px; background:#1a202c;
+           color:#fff; padding:13px 20px; border-radius:10px; font-size:13.5px; font-weight:700;
+           z-index:9000; opacity:0; pointer-events:none; transition:.22s; max-width:90vw; text-align:center; }
+  .toast.on { opacity:1; bottom:36px; }
+  .toast.g { background:#276749; } .toast.r { background:#9b2c2c; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🔧 부품 취외 관리</h1>
+    <div class="sub">상품화 완료 기기에서 빼 간 부품 · 되돌려 놓을 때까지 추적합니다</div>
+  </div>
+  <div class="hdr-right">
+    <a class="hdr-link" href="/">← 오버홀 통계로</a>
+    <span class="updated" id="updated">불러오는 중…</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="body"><div class="loading">부품 취외 기록을 불러오는 중입니다…</div></div>
+</div>
+
+<!-- 주문 등록 · 복구 등록 확인 창 -->
+<div id="ask" class="ovl hide" onclick="askClose(event)">
+  <div class="box" onclick="event.stopPropagation()">
+    <h4 id="askTitle"></h4>
+    <div class="d" id="askDesc"></div>
+    <div id="askBody"></div>
+    <div class="btns">
+      <button type="button" class="no" onclick="askClose()">그만두기</button>
+      <button type="button" class="go" id="askGo">확인</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ────────── 공통 ────────── */
+function el(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function sess(){
+  try {
+    var s = localStorage.getItem('overhaul_session');
+    var o = s ? JSON.parse(s) : null;
+    if (o && o.token && (!o.expiresAt || new Date(o.expiresAt).getTime() > Date.now())) return o;
+  } catch(e){}
+  return null;
+}
+function ymd(d){
+  var p = function(n){ return (n<10?'0':'')+n; };
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+}
+var TODAY = ymd(new Date());
+function daysFrom(a){ return Math.round((new Date(TODAY+'T00:00:00') - new Date(a+'T00:00:00'))/86400000); }
+function dayGap(a,b){ return Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00'))/86400000); }
+function baseName(p){ return String(p).replace(/\s*\(.*\)\s*$/,'').trim(); }   // '드럼(검정)' → '드럼'
+function toast(msg, kind){
+  var t = el('toast'); t.textContent = msg;
+  t.className = 'toast on' + (kind ? ' '+kind : '');
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.className='toast'; }, 2800);
+}
+
+var STNAME = { taken:'주문 전', ordered:'주문 완료', restored:'복구 완료', impossible:'복구 불가' };
+function isOpen(r){ return r.status==='taken' || r.status==='ordered' || r.status==='impossible'; }
+
+var DB = [], TAB = 'open', ST_KPI = '', ST_OPEN = {};
+
+/* ────────── 불러오기 ────────── */
+function load(){
+  var s = sess();
+  if (!s) {
+    el('updated').textContent = '로그인 필요';
+    el('body').innerHTML = '<div class="need"><div class="t">로그인이 필요합니다</div>'
+      + '<div class="d">거래처명·시리얼이 들어 있어 로그인한 분에게만 보여 드립니다.</div>'
+      + '<a href="/login.html?next=' + encodeURIComponent('/removal.html') + '">🏢 그룹웨어로 로그인</a></div>';
+    return;
+  }
+  fetch('/api/part-removal?scope=all', { headers: { Authorization: 'Bearer ' + s.token } })
+    .then(function(r){ return r.json().then(function(j){ return { ok:r.ok, j:j }; }); })
+    .then(function(x){
+      if (!x.ok || !x.j || !x.j.ok) {
+        el('updated').textContent = '불러오지 못함';
+        el('body').innerHTML = '<div class="need"><div class="t">기록을 불러오지 못했습니다</div>'
+          + '<div class="d">' + esc((x.j && x.j.error) || '잠시 뒤 다시 열어 주세요.') + '</div></div>';
+        return;
+      }
+      DB = (x.j.rows || []).map(function(r){
+        return {
+          id: r.id,
+          model: r.model_name || '(모델 미기재)',
+          brand: r.manufacturer || '모름',
+          asset: r.asset_number || '-',
+          sn: r.serial_number || '-',
+          parts: Array.isArray(r.parts) ? r.parts : [],
+          by: r.taken_by || '-',
+          at: String(r.taken_at || '').slice(0,10),
+          from: r.from_warehouse || '',
+          moved: r.moved_warehouse || '',
+          now: r.now_warehouse || '',
+          nowStatus: r.now_status || '',
+          useCo: r.use_company || '',
+          useModel: r.use_model || '',
+          useAsset: r.use_asset || '',
+          status: r.status,
+          orderedAt: String(r.ordered_at || '').slice(0,10),
+          eta: String(r.eta || '').slice(0,10),
+          restoredAt: String(r.restored_at || '').slice(0,10),
+          restoredBy: r.restored_by || '',
+          restoreKind: r.restore_kind || '',
+          note: r.note || ''
+        };
+      });
+      el('updated').textContent = '전체 ' + DB.length + '건 · ' + TODAY;
+      draw();
+    })
+    .catch(function(e){
+      el('updated').textContent = '오류';
+      el('body').innerHTML = '<div class="need"><div class="t">기록을 불러오지 못했습니다</div>'
+        + '<div class="d">' + esc(e.message || e) + '</div></div>';
+    });
+}
+
+/* ────────── 뼈대 ────────── */
+function draw(){
+  el('body').innerHTML =
+      '<div class="tabs">'
+    + '<button id="tabOpen" onclick="setTab(\'open\')">미복구</button>'
+    + '<button id="tabAll" onclick="setTab(\'all\')">전체 이력</button>'
+    + '<button id="tabStat" onclick="setTab(\'stat\')">통계</button>'
+    + '</div><div id="pane"></div>';
+  paint();
+}
+function setTab(t){ TAB = t; paint(); window.scrollTo(0,0); }
+function paint(){
+  el('tabOpen').className = TAB==='open' ? 'on' : '';
+  el('tabAll').className  = TAB==='all'  ? 'on' : '';
+  el('tabStat').className = TAB==='stat' ? 'on' : '';
+  if (TAB==='stat') drawStat(); else drawList();
+}
+
+/* ────────── 목록 ────────── */
+function kv(k,v){ return '<div class="kv"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>'; }
+function placeHtml(r){
+  var now = r.now || r.moved || r.from;
+  var h = '<span class="wh">' + esc(r.from || '기록 없음') + '</span>';
+  if (now && now !== r.from) h += '<span class="arrow">→</span><span class="wh m">' + esc(now) + '</span>';
+  else h += ' <span style="color:#cbd5e0">이동 없음</span>';
+  return h;
+}
+function drawList(){
+  var base = DB.filter(function(r){ return TAB==='all' || isOpen(r); });
+  var q = (el('q') ? el('q').value : '').trim().toLowerCase();
+  var rows = !q ? base : base.filter(function(r){
+    return [ r.model, r.asset, r.sn, r.by, r.useCo, r.useModel, r.useAsset,
+             r.parts.join(' '), r.from, r.moved, r.now, r.at, STNAME[r.status] ]
+           .join(' ').toLowerCase().indexOf(q) >= 0;
+  });
+  rows.sort(function(a,b){ return String(a.at).localeCompare(String(b.at)); });   // 오래된 것부터
+
+  var h = '<div class="card" style="padding:13px 14px;margin-bottom:12px">'
+        + '<input type="text" id="q" placeholder="🔍 기기 · 부품 · 취외자 · 업체 · 날짜" '
+        + 'value="' + esc(q) + '" oninput="drawListKeep()"></div>'
+        + '<div style="font-size:12.5px;color:#64748b;margin:0 4px 11px">'
+        + (TAB==='open' ? '미복구 ' : '전체 ') + rows.length + '건'
+        + (q ? ' · 「' + esc(q) + '」 검색 (전체 ' + DB.length + '건 중)' : '')
+        + (TAB==='open' && !q ? ' · 오래된 순' : '') + '</div>';
+
+  if (!rows.length) {
+    h += '<div class="card"><div class="empty">'
+       + (q ? '검색 결과가 없습니다' : (DB.length ? '미복구가 없습니다 · 전량 복구 완료 👍'
+                                                 : '아직 등록된 취외 기록이 없습니다')) + '</div></div>';
+    el('pane').innerHTML = h;
+    return;
+  }
+
+  rows.forEach(function(r){
+    var d = daysFrom(r.at), late = isOpen(r) && d >= 7;
+    h += '<div class="item s-' + r.status + '">'
+       + '<div class="l1"><div><div class="nm">' + esc(r.model) + '</div>'
+       + '<div class="sn">' + esc(r.asset) + ' · ' + esc(r.sn) + '</div></div>'
+       + '<span class="st ' + r.status + '">' + STNAME[r.status] + '</span></div>'
+       + '<div class="pbox">' + r.parts.map(function(p){ return '<span class="pt">'+esc(p)+'</span>'; }).join('') + '</div>'
+       + kv('취외', esc(r.by) + ' · ' + esc(r.at)
+            + (isOpen(r) ? ' · <b style="color:' + (late?'#c53030':'#4a5568') + '">' + d + '일 경과</b>' : ''))
+       + kv('사용처', esc(r.useCo) + (r.useModel ? ' · ' + esc(r.useModel) : '')
+            + (r.useAsset ? ' (' + esc(r.useAsset) + ')' : ''))
+       + kv('위치', placeHtml(r))
+       + (r.orderedAt ? kv('주문', esc(r.orderedAt) + (r.eta ? ' · 입고 예정 ' + esc(r.eta) : '')) : '')
+       + (r.restoredAt ? kv('복구', esc(r.restoredAt) + (r.restoredBy ? ' · ' + esc(r.restoredBy) : '')
+            + (r.restoreKind ? ' · ' + esc(r.restoreKind) : '')) : '')
+       + (r.note ? '<div class="kv hot"><span class="k">비고</span><span class="v">' + esc(r.note) + '</span></div>' : '');
+
+    if (r.status === 'taken') {
+      h += '<div class="acts">'
+         + '<button class="o" onclick="askOrder(\'' + r.id + '\')">주문 등록</button>'
+         + '<button class="p" onclick="askRestore(\'' + r.id + '\')">복구 등록</button>'
+         + '<button onclick="mark(\'' + r.id + '\',\'impossible\')">복구 불가</button></div>';
+    } else if (r.status === 'ordered') {
+      h += '<div class="acts">'
+         + '<button class="p" onclick="askRestore(\'' + r.id + '\')">복구 등록</button>'
+         + '<button onclick="mark(\'' + r.id + '\',\'impossible\')">복구 불가</button></div>';
+    } else if (r.status === 'impossible') {
+      h += '<div class="acts"><button class="p" onclick="askRestore(\'' + r.id + '\')">복구 등록</button></div>';
+    }
+    h += '</div>';
+  });
+  el('pane').innerHTML = h;
+}
+// 검색칸에 글자를 칠 때는 입력 자리를 잃지 않게 다시 그린 뒤 커서를 돌려놓는다
+function drawListKeep(){
+  var box = el('q'), pos = box ? box.selectionStart : 0, val = box ? box.value : '';
+  drawList();
+  var nb = el('q');
+  if (nb) { nb.value = val; nb.focus(); try { nb.setSelectionRange(pos, pos); } catch(e){} }
+}
+
+/* ────────── 상태 바꾸기 ────────── */
+var ASK = null;
+function askClose(ev){
+  if (ev && ev.target && ev.target.id !== 'ask') return;
+  el('ask').classList.add('hide'); ASK = null;
+}
+function askOrder(id){
+  ASK = { id:id, status:'ordered', kind:null, eta:'' };
+  el('askTitle').textContent = '주문 등록';
+  el('askDesc').textContent = '부품을 주문했다고 표시합니다. 입고 예정일은 몰라도 됩니다.';
+  el('askBody').innerHTML = '<div class="lb">입고 예정일 <span style="font-weight:400;color:#a0aec0">— 선택</span></div>'
+    + '<input type="date" id="askEta">';
+  el('askGo').onclick = function(){
+    var v = el('askEta') ? el('askEta').value : '';
+    mark(ASK.id, 'ordered', null, v);
+  };
+  el('ask').classList.remove('hide');
+}
+function askRestore(id){
+  ASK = { id:id, status:'restored', kind:'새 부품' };
+  el('askTitle').textContent = '복구 등록';
+  el('askDesc').textContent = '부품을 원래대로 끼웠다고 표시합니다. 기기는 원래 재고로 돌아갑니다.';
+  el('askBody').innerHTML = '<div class="lb">무엇으로 복구했나요</div>'
+    + '<div class="pick" id="askKind">'
+    + '<button type="button" class="on" onclick="pickKind(this,\'새 부품\')">새 부품</button>'
+    + '<button type="button" onclick="pickKind(this,\'중고 부품\')">중고 부품</button></div>';
+  el('askGo').onclick = function(){ mark(ASK.id, 'restored', ASK.kind, ''); };
+  el('ask').classList.remove('hide');
+}
+function pickKind(b, v){
+  var ch = b.parentNode.children;
+  for (var i=0;i<ch.length;i++) ch[i].className = '';
+  b.className = 'on';
+  if (ASK) ASK.kind = v;
+}
+function mark(id, status, kind, eta){
+  var s = sess();
+  if (!s) { toast('로그인이 풀렸습니다. 새로고침해 주세요.', 'r'); return; }
+  el('ask').classList.add('hide');
+  var btns = document.querySelectorAll('.acts button');
+  for (var i=0;i<btns.length;i++) btns[i].disabled = true;
+
+  fetch('/api/part-removal', {
+    method: 'POST',
+    headers: { 'Content-Type':'application/json', Authorization: 'Bearer ' + s.token },
+    body: JSON.stringify({ action:'mark', id:id, status:status, kind:kind||null, eta:eta||null })
+  })
+    .then(function(r){ return r.json().then(function(j){ return { ok:r.ok, j:j }; }); })
+    .then(function(x){
+      if (!x.ok || !x.j || !x.j.ok) {
+        toast((x.j && x.j.error) || '바꾸지 못했습니다.', 'r');
+        load(); return;
+      }
+      toast(status==='restored' ? '복구 등록 완료 · 원래 재고로 돌아갔습니다'
+          : status==='ordered'  ? '주문 등록 완료'
+          : '복구 불가로 표시했습니다', status==='restored' ? 'g' : '');
+      load();
+    })
+    .catch(function(e){ toast('연결 실패: ' + (e.message||e), 'r'); load(); });
+}
+
+/* ────────── 통계 ────────── */
+function group(key){
+  var m = {};
+  DB.forEach(function(r){
+    var names = (key==='part')  ? r.parts.map(baseName)
+              : (key==='by')    ? [r.by]
+              : (key==='model') ? [r.model]
+              :                   [String(r.at).slice(0,7)];
+    names.forEach(function(n){
+      if (!n) return;
+      if (!m[n]) m[n] = { name:n, t:0, o:0, d:0, x:0, sum:0, cnt:0, items:[] };
+      var g = m[n]; g.t++; g.items.push(r);
+      if (r.status==='restored') { g.d++; if (r.restoredAt) { g.sum += dayGap(r.at, r.restoredAt); g.cnt++; } }
+      else if (r.status==='impossible') g.x++;
+      else g.o++;
+    });
+  });
+  return Object.keys(m).map(function(k){ return m[k]; });
+}
+function avgDays(g){ return g.cnt ? (g.sum/g.cnt).toFixed(1)+'일' : '—'; }
+function stToggle(id){ ST_OPEN[id] = !ST_OPEN[id]; drawStat(); }
+function stKpi(k){ ST_KPI = (ST_KPI===k ? '' : k); drawStat(); }
+
+function kpiRows(k){
+  if (k==='미복구')       return DB.filter(isOpen);
+  if (k==='7일 초과')     return DB.filter(function(r){ return isOpen(r) && daysFrom(r.at)>=7; });
+  if (k==='이번 달 취외') return DB.filter(function(r){ return String(r.at).slice(0,7)===TODAY.slice(0,7); });
+  if (k==='평균 복구')    return DB.filter(function(r){ return r.status==='restored' && r.restoredAt; });
+  if (k==='복구 불가')    return DB.filter(function(r){ return r.status==='impossible'; });
+  if (k==='전체 누계')    return DB.slice();
+  return [];
+}
+function detailTable(rows){
+  if (!rows.length) return '<div class="empty">해당하는 기기가 없습니다</div>';
+  var t = '<div class="tw"><table><thead><tr><th>취외일</th><th>기기</th><th>자산번호</th>'
+        + '<th>취외 부품</th><th>취외자</th><th>사용처</th><th>보관 위치</th>'
+        + '<th>복구 소요</th><th>상태</th></tr></thead><tbody>';
+  rows.forEach(function(r){
+    t += '<tr><td>' + esc(r.at) + '</td><td class="mdl">' + esc(r.model) + '</td>'
+       + '<td>' + esc(r.asset) + '</td>'
+       + '<td>' + r.parts.map(function(p){ return '<span class="pt">'+esc(p)+'</span>'; }).join(' ') + '</td>'
+       + '<td>' + esc(r.by) + '</td><td>' + esc(r.useCo || '-') + '</td>'
+       + '<td>' + placeHtml(r) + '</td>'
+       + '<td>' + (r.restoredAt ? dayGap(r.at, r.restoredAt) + '일 만에 복구'
+                 : '<span class="o-n">' + daysFrom(r.at) + '일 경과</span>') + '</td>'
+       + '<td><span class="st ' + r.status + '">' + STNAME[r.status] + '</span></td></tr>';
+  });
+  return t + '</tbody></table></div>';
+}
+function statTable(id, head, rows, max){
+  var t = '<div class="tw"><table><thead><tr><th>' + head + '</th><th style="width:22%">구성</th>'
+        + '<th class="num">전체</th><th class="num">미복구</th><th class="num">복구</th>'
+        + '<th class="num">불가</th><th class="num">평균 복구</th></tr></thead><tbody>';
+  rows.forEach(function(g, i){
+    var key = id + i;
+    t += '<tr class="clk" onclick="stToggle(\'' + key + '\')">'
+       + '<td class="mdl">' + esc(g.name) + '</td>'
+       + '<td><div class="bar" style="width:' + Math.max(18, Math.round(g.t/max*100)) + '%">'
+       +   (g.o ? '<i class="o" style="flex:'+g.o+'"></i>' : '')
+       +   (g.d ? '<i class="d" style="flex:'+g.d+'"></i>' : '')
+       +   (g.x ? '<i class="x" style="flex:'+g.x+'"></i>' : '')
+       + '</div></td>'
+       + '<td class="num"><b>' + g.t + '</b></td>'
+       + '<td class="num' + (g.o?' o-n':'') + '">' + g.o + '</td>'
+       + '<td class="num' + (g.d?' d-n':'') + '">' + g.d + '</td>'
+       + '<td class="num' + (g.x?' o-n':'') + '">' + g.x + '</td>'
+       + '<td class="num">' + avgDays(g) + '</td></tr>';
+    if (ST_OPEN[key]) {
+      t += '<tr class="det"><td colspan="7"><div class="detin"><h4>' + esc(g.name) + ' — ' + g.t + '건</h4>'
+         + detailTable(g.items.slice().sort(function(a,b){ return String(b.at).localeCompare(String(a.at)); }))
+         + '</div></td></tr>';
+    }
+  });
+  return t + '</tbody></table></div>';
+}
+function drawStat(){
+  if (!DB.length) {
+    el('pane').innerHTML = '<div class="card"><div class="empty">아직 등록된 취외 기록이 없습니다.<br>'
+      + '기록이 쌓이면 부품별·취외자별 통계를 보여 드립니다.</div></div>';
+    return;
+  }
+  var open = DB.filter(isOpen);
+  var late = open.filter(function(r){ return daysFrom(r.at) >= 7; });
+  var mon  = DB.filter(function(r){ return String(r.at).slice(0,7) === TODAY.slice(0,7); });
+  var done = DB.filter(function(r){ return r.status==='restored' && r.restoredAt; });
+  var imp  = DB.filter(function(r){ return r.status==='impossible'; });
+  var avg  = done.length ? (done.reduce(function(s,r){ return s + dayGap(r.at, r.restoredAt); },0)/done.length) : null;
+
+  var kpis = [
+    { k:'미복구',       v:open.length+'대', f:'복구 대기',   red:open.length>0 },
+    { k:'7일 초과',     v:late.length+'건', f:'장기 미복구', red:late.length>0 },
+    { k:'이번 달 취외', v:mon.length+'건',  f:TODAY.slice(0,7) },
+    { k:'평균 복구',    v:(avg===null?'—':avg.toFixed(1)+'일'), f:'취외 → 복구' },
+    { k:'복구 불가',    v:imp.length+'건',  f:'단종 등',     red:imp.length>0 },
+    { k:'전체 누계',    v:DB.length+'건',   f:'기록 전체' }
+  ];
+  var h = '<div class="kpis">' + kpis.map(function(x){
+    return '<div class="kpi' + (x.red?' red':'') + (ST_KPI===x.k?' on':'') + '" onclick="stKpi(\''+x.k+'\')">'
+         + '<div class="l">' + x.k + '</div><div class="v">' + x.v + '</div>'
+         + '<div class="f">' + x.f + '</div></div>';
+  }).join('') + '</div>';
+
+  if (ST_KPI) {
+    var kr = kpiRows(ST_KPI);
+    kr.sort(/7일|미복구/.test(ST_KPI)
+      ? function(a,b){ return String(a.at).localeCompare(String(b.at)); }
+      : function(a,b){ return String(b.at).localeCompare(String(a.at)); });
+    h += '<div class="card"><h3>' + esc(ST_KPI) + ' — ' + kr.length + '건</h3>'
+       + '<div class="desc">위 칸을 다시 누르면 닫힙니다</div>' + detailTable(kr) + '</div>';
+  }
+
+  h += '<div class="legend"><span><b style="background:#e53e3e"></b>미복구</span>'
+     + '<span><b style="background:#38a169"></b>복구 완료</span>'
+     + '<span><b style="background:#a0aec0"></b>복구 불가</span>'
+     + '<span style="color:#cbd5e0">줄을 누르면 해당 기기 목록이 펼쳐집니다</span></div>';
+
+  var mx = function(a){ return Math.max.apply(null, a.map(function(g){ return g.t; })); };
+  var parts = group('part').sort(function(a,b){ return b.t-a.t || (a.name<b.name?-1:1); });
+  var bys   = group('by').sort(function(a,b){ return b.t-a.t; });
+  var mdls  = group('model').sort(function(a,b){ return b.t-a.t; });
+  var mons  = group('ym').sort(function(a,b){ return a.name<b.name?-1:1; });
+
+  h += '<div class="card"><h3>부품별</h3><div class="desc">자주 빠지는 부품일수록 '
+     + '<b>상비 재고로 두는 것이 유리합니다.</b> 평균 복구가 길면 그만큼 기기가 오래 묶여 있다는 뜻입니다.</div>'
+     + statTable('p', '부품', parts, mx(parts)) + '</div>';
+  h += '<div class="card"><h3>취외자별</h3><div class="desc">누가 가져갔고 얼마나 빨리 되돌려 놓는지 봅니다.</div>'
+     + statTable('b', '취외자', bys, mx(bys)) + '</div>';
+  h += '<div class="card"><h3>모델별</h3><div class="desc">같은 모델에서 반복해 빠지면 '
+     + '그 모델 부품을 미리 확보해 둘 근거가 됩니다.</div>'
+     + statTable('m', '모델', mdls, mx(mdls)) + '</div>';
+  h += '<div class="card"><h3>월별 추이</h3><div class="desc">취외가 늘어나는 달은 '
+     + '현장 부품 수급이 막혔다는 신호입니다.</div>'
+     + statTable('y', '월', mons, mx(mons)) + '</div>';
+
+  el('pane').innerHTML = h;
+}
+
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') askClose(); });
+load();
+</script>
+</body>
+</html>
