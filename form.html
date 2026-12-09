@@ -287,6 +287,62 @@
      각 탭의 등록 버튼 색과 맞춘다(폐기=빨강, 리페어=파랑). */
   #tab-disposal.active { background:#c53030; color:#fff; border-color:#c53030; }
   #tab-repair.active   { background:#3182ce; color:#fff; border-color:#3182ce; }
+
+  /* ▼▼ 부품취외 시작 (2026-12-09) — 되돌리려면 이 블록만 지우면 됩니다 ▼▼
+     탭이 5개가 되어 한 줄에 넣으면 글자가 뭉개진다 → 3 + 2 두 줄로 접는다. */
+  .mode-toggle { flex-wrap:wrap; row-gap:8px; }
+  /* min-width:0 이 없으면 글자 폭만큼 버텨서 화면 밖으로 밀려난다 */
+  .mode-toggle .mode-btn { flex:1 1 calc(33.333% - 6px); min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  #tab-partout.active { background:#6b46c1; color:#fff; border-color:#6b46c1; }
+
+  #mode-partout .chip.selected { background:#6b46c1; border-color:#6b46c1; }
+  #mode-partout .po-hint { font-size:12px; color:#718096; line-height:1.65; margin:-4px 0 10px; }
+  #mode-partout .po-lb { font-size:13px; font-weight:600; color:#2d3748; margin:12px 0 6px; }
+  #mode-partout .po-lb:first-child { margin-top:0; }
+  #mode-partout input[type=text] {
+    width:100%; padding:12px 14px; border:1.5px solid #e2e8f0; border-radius:8px;
+    font-size:15px; background:#fff; color:#2d3748; line-height:1.25; font-family:inherit;
+  }
+  #mode-partout input[type=text]:focus { outline:none; border-color:#6b46c1; box-shadow:0 0 0 3px rgba(107,70,193,.15); }
+  #mode-partout input[type=text]::placeholder { color:#a0aec0; }
+  /* 찾은 기기 */
+  .po-found { display:none; margin-top:10px; padding:12px 14px; border-radius:9px;
+              background:#faf5ff; border:1.5px solid #d6bcfa; font-size:13px; line-height:1.75; color:#44337a; }
+  .po-found.on { display:block; }
+  .po-found.ng { background:#fff5f5; border-color:#feb2b2; color:#9b2c2c; }
+  .po-warn { margin-top:8px; padding-top:8px; border-top:1px dashed #d6bcfa; color:#c53030; font-weight:700; }
+  /* 창고 단추 — 원래 자리는 초록, 새 창고는 점선 */
+  #po-move .chip.home { border-color:#9ae6b4; background:#f0fff4; color:#276749; font-weight:600; }
+  #po-move .chip.selected { background:#6b46c1; color:#fff; border-color:#6b46c1; font-weight:600; }
+  /* 부품 세부 지정 */
+  .po-det { margin-top:9px; padding:11px 12px; border-radius:9px; background:#f7fafc; border:1px solid #e2e8f0; }
+  .po-det.need { background:#fffaf0; border-color:#fbd38d; }
+  .po-det .ph { font-size:12.5px; font-weight:700; color:#2d3748; margin-bottom:8px; }
+  .po-det .ph .r { color:#e53e3e; margin-left:2px; }
+  .po-cchip { display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border:1.5px solid #e2e8f0;
+              border-radius:999px; background:#fff; font-size:12.5px; cursor:pointer; user-select:none; }
+  .po-cchip.on { border-color:#6b46c1; background:#faf5ff; color:#44337a; font-weight:700; }
+  .po-cchip i { width:11px; height:11px; border-radius:50%; display:inline-block; }
+  .po-exd { font-size:11.5px; color:#a0aec0; line-height:1.65; margin-top:8px; }
+  .po-warnbox { margin-top:10px; padding:11px 13px; border-radius:9px; background:#fffaf0;
+                border:1px solid #fbd38d; font-size:12px; line-height:1.85; color:#744210; }
+  /* 사진 */
+  .po-shot { display:flex; align-items:center; gap:11px; padding:14px; border:1.5px dashed #cbd5e0;
+             border-radius:10px; background:#fff; cursor:pointer; font-size:13.5px; color:#4a5568; }
+  .po-shot.done { border-style:solid; border-color:#38a169; background:#f0fff4; color:#276749; }
+  .po-shot .po-sub { font-size:11.5px; color:#a0aec0; }
+  .po-shot.done .po-sub { color:#38a169; }
+  .po-shot img { width:52px; height:52px; object-fit:cover; border-radius:7px; }
+  /* 누락 안내 */
+  .po-miss { display:none; margin-bottom:12px; padding:13px 15px; border-radius:10px;
+             background:#fff5f5; border:1.5px solid #fc8181; color:#9b2c2c; font-size:13px; line-height:1.9; }
+  .po-miss.on { display:block; }
+  .po-miss.ok { background:#f0fff4; border-color:#9ae6b4; color:#276749; }
+  .po-miss.warn { background:#fffaf0; border-color:#fbd38d; color:#744210; }
+  /* 비로그인 안내 */
+  .po-need-login { padding:22px 18px; text-align:center; font-size:14px; color:#4a5568; line-height:1.9; }
+  /* ▲▲ 부품취외 끝 ▲▲ */
+
   /* 부서 칩이 탭마다 모양이 달랐다 — 오버홀 탭의 3열 배치로 맞춘다 */
   #mode-disposal #dp-area, #mode-repair #rp-area {
     grid-template-columns:repeat(3,1fr); gap:6px;
@@ -697,6 +753,9 @@
     <button type="button" id="tab-rebuild" class="mode-btn" onclick="setMode('rebuild')">🔧 재수리</button>
     <button type="button" id="tab-disposal" class="mode-btn" onclick="setMode('disposal')">🗑 폐기</button>
     <button type="button" id="tab-repair" class="mode-btn" onclick="setMode('repair')">🔩 리페어</button>
+    <!-- ▼ 부품취외 시작 (2026-12-09) — 이 한 줄만 지우면 탭이 사라집니다 ▼ -->
+    <button type="button" id="tab-partout" class="mode-btn" onclick="setMode('partout')">⚙ 부품취외</button>
+    <!-- ▲ 부품취외 끝 ▲ -->
   </div>
 
   <div id="mode-rebuild" style="display:none">
@@ -1374,6 +1433,93 @@
   </div>
   </div><!-- /mode-overhaul -->
 
+<!-- ▼▼ 부품취외 시작 (2026-12-09) — 되돌리려면 이 블록 전체를 지우면 됩니다 ▼▼ -->
+<div id="mode-partout" style="display:none">
+
+  <!-- 로그인 안 했을 때 -->
+  <div id="po-login" class="form-card" style="display:none">
+    <div class="po-need-login">
+      <div style="font-size:30px;margin-bottom:6px">🔒</div>
+      <b style="font-size:15px;color:#2d3748">부품 취외는 로그인 후에 등록합니다</b><br>
+      누가 언제 무엇을 빼 갔는지 남겨야 하므로<br>이름이 확인된 분만 등록할 수 있습니다.
+      <div style="margin-top:18px">
+        <a href="login.html" style="display:inline-block;text-decoration:none;padding:12px 28px;border-radius:9px;background:#6b46c1;color:#fff;font-size:14px;font-weight:700">로그인하기</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="po-body" style="display:none">
+    <div class="po-miss" id="po-miss"></div>
+
+    <!-- ① 취외 기기 -->
+    <div class="form-card">
+      <div class="section-title">취외 기기<span class="req" style="color:#e53e3e">*</span></div>
+      <div class="po-hint">부품을 빼낸 기기 · 시리얼이나 자산번호를 치면 백오피스 재고에서 찾습니다</div>
+      <input type="text" id="po-sn" placeholder="시리얼 · 자산번호" autocomplete="off">
+      <div class="po-found" id="po-found"></div>
+    </div>
+
+    <!-- ② 취외 부품 -->
+    <div class="form-card">
+      <div class="section-title">취외 부품<span class="req" style="color:#e53e3e">*</span></div>
+      <div class="po-hint">중복 선택 · 색상과 종류가 나뉘는 부품은 세부까지 지정</div>
+      <div class="chips" id="po-parts"></div>
+      <div id="po-pdet"></div>
+      <input type="text" id="po-etc" placeholder="목록에 없는 부품 (쉼표로 구분)" style="margin-top:10px" autocomplete="off">
+      <div class="po-warnbox">
+        <b>정확한 품명으로 적습니다</b><br>
+        ⭕ 2차전사롤러 · ADF 분리패드 · 1단 급지 솔레노이드<br>
+        ❌ 롤러 · 보드 · 센서 <span style="color:#a0aec0">— 주문할 품목을 특정할 수 없음</span>
+      </div>
+    </div>
+
+    <!-- ③ 보관 위치 -->
+    <div class="form-card">
+      <div class="section-title">보관 위치<span class="req" style="color:#e53e3e">*</span></div>
+      <div class="po-hint">취외 후 기기를 둔 창고 · <b>백오피스 재고에 그대로 반영됩니다</b></div>
+      <div class="chips" id="po-move"></div>
+    </div>
+
+    <!-- ④ 사용처 -->
+    <div class="form-card">
+      <div class="section-title">사용처<span class="req" style="color:#e53e3e">*</span></div>
+      <div class="po-hint">취외 부품을 장착한 기기</div>
+      <input type="text" id="po-uq" placeholder="자산번호 · 시리얼로 불러오기" autocomplete="off">
+      <div id="po-ufound" style="font-size:12px;line-height:1.8;margin:8px 0 0"></div>
+      <div class="po-lb" style="margin-top:14px">업체명<span style="color:#e53e3e;margin-left:2px">*</span></div>
+      <input type="text" id="po-uco" placeholder="파인솔루션 주식회사 · 300호" autocomplete="off">
+      <div class="po-lb">모델명<span style="color:#e53e3e;margin-left:2px">*</span></div>
+      <input type="text" id="po-umodel" placeholder="HP-8730" autocomplete="off">
+      <div class="po-lb">자산번호</div>
+      <input type="text" id="po-uasset" placeholder="C3442" autocomplete="off">
+      <div class="po-lb">시리얼</div>
+      <input type="text" id="po-usn" placeholder="CN93QC60CX" autocomplete="off">
+      <div class="po-exd">불러온 뒤에도 수정 가능 · 상호가 다르면 고쳐서 등록</div>
+    </div>
+
+    <!-- ⑤ 사진 -->
+    <div class="form-card">
+      <div class="section-title">사진<span class="req" style="color:#e53e3e">*</span></div>
+      <div class="po-hint">2장 모두 필수</div>
+      <div class="po-shot" id="po-shot-front" style="margin-bottom:10px">
+        <span id="po-ico-front" style="font-size:21px">📷</span>
+        <span><b>① 기기 정면</b><br><span class="po-sub" id="po-txt-front">자산번호가 읽히게</span></span>
+      </div>
+      <div class="po-shot" id="po-shot-part">
+        <span id="po-ico-part" style="font-size:21px">📷</span>
+        <span><b>② 취외 부품</b><br><span class="po-sub" id="po-txt-part">빼낸 부품 전체</span></span>
+      </div>
+      <input type="file" id="po-file-front" accept="image/*" style="display:none">
+      <input type="file" id="po-file-part" accept="image/*" style="display:none">
+    </div>
+
+    <div style="font-size:12px;color:#a0aec0;text-align:center;margin:4px 0 12px;line-height:1.8">
+      등록하면 이 기기는 <b>상품화 완료 재고에서 빠지고</b><br>백오피스 「부품취외」로 옮겨집니다
+    </div>
+  </div>
+</div>
+<!-- ▲▲ 부품취외 끝 ▲▲ -->
+
 </div>
 
 <div class="footer-bar" id="overhaul-footer">
@@ -1446,6 +1592,11 @@
 <div class="footer-bar" id="repair-footer" style="display:none">
   <button class="btn btn-primary" id="btn-rp-submit" style="width:100%;background:#3182ce">🔩 리페어 등록</button>
 </div>
+<!-- ▼ 부품취외 시작 (2026-12-09) — 이 블록만 지우면 됩니다 ▼ -->
+<div class="footer-bar" id="partout-footer" style="display:none">
+  <button class="btn btn-primary" id="btn-po-submit" style="width:100%;background:#6b46c1">⚙ 취외 등록</button>
+</div>
+<!-- ▲ 부품취외 끝 ▲ -->
 
 <!-- 저장 로그 모달 -->
 <div id="log-modal" class="modal-overlay hidden">
@@ -5838,6 +5989,474 @@ if ('serviceWorker' in navigator) {
   load();
 })();
 </script>
+
+<!-- ▼▼ 부품취외 시작 (2026-12-09) — 되돌리려면 이 <script> 블록 전체를 지우면 됩니다 ▼▼
+     ★ 기존 코드는 한 줄도 고치지 않았습니다. setMode 는 '감싸기'만 합니다.       -->
+<script>
+(function () {
+  'use strict';
+
+  // ── 기존 setMode 를 감싼다 — 원래 함수는 그대로 두고 앞뒤만 붙인다 ─────────
+  var ORIG = (typeof window.setMode === 'function') ? window.setMode : function () {};
+  var OTHERS = [['mode-overhaul', 'overhaul-footer', 'tab-overhaul'],
+                ['mode-rebuild',  'rebuild-footer',  'tab-rebuild'],
+                ['mode-disposal', 'disposal-footer', 'tab-disposal'],
+                ['mode-repair',   'repair-footer',   'tab-repair']];
+  function g(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function showPane(on) {
+    var p = g('mode-partout'), f = g('partout-footer'), t = g('tab-partout');
+    if (p) p.style.display = on ? 'block' : 'none';
+    if (f) f.style.display = on ? 'flex' : 'none';
+    if (t) { if (on) t.classList.add('active'); else t.classList.remove('active'); }
+  }
+  window.setMode = function (m) {
+    if (m !== 'partout') { showPane(false); return ORIG.apply(this, arguments); }
+    OTHERS.forEach(function (a) {
+      var p = g(a[0]), f = g(a[1]), t = g(a[2]);
+      if (p) p.style.display = 'none';
+      if (f) f.style.display = 'none';
+      if (t) t.classList.remove('active');
+    });
+    showPane(true);
+    init();
+  };
+
+  // ── 로그인 — 누가 빼 갔는지 남겨야 하므로 이름이 확인된 사람만 ───────────────
+  function sess() {
+    try { return (typeof loadAuthSession === 'function') ? loadAuthSession() : null; }
+    catch (e) { return null; }
+  }
+  function api(path, opt) {
+    var o = opt || {}, s = sess();
+    return fetch(path, {
+      method: o.method || 'GET',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ((s && s.token) || '') },
+      body: o.body
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; })
+        .then(function (j) { return { ok: r.ok, data: j || {} }; });
+    });
+  }
+
+  // ── 부품 ───────────────────────────────────────────────────────────────────
+  var PARTS = ['드럼', '정착기', 'ADF', '급지롤러', '전사벨트', '현상기', '보드류', '로스', '팩스킷', 'UI'];
+  var COLORS = [{ n: '검정', k: 'K', c: '#1a202c' }, { n: '파랑', k: 'C', c: '#00b5d8' },
+                { n: '빨강', k: 'M', c: '#d53f8c' }, { n: '노랑', k: 'Y', c: '#ecc94b' }];
+  // 같은 이름이라도 실제로는 여러 가지인 부품 — 무엇인지 한 번 더 묻는다.
+  //   이걸 안 받으면 복구할 때 무엇을 주문해야 할지 알 수 없다. need:true 면 필수.
+  var DETAIL = {
+    '드럼':     { type: 'color', q: '색상',      need: true },
+    '현상기':   { type: 'color', q: '색상',      need: true },
+    '보드류':   { type: 'text',  q: '보드 종류', need: true,  ex: '메인보드 · 엔진보드 · 파워보드 · 팩스보드' },
+    // 로스는 제조사마다 구조가 다르다 —
+    //   삼성·신도리코 : 전 컬러 통합 어셈블리 1개
+    //   후지제록스·후지필름 : 컬러별 LPH (뺀 색을 적어야 주문이 된다)
+    '로스':     { type: 'ross',  q: '세부',      need: true },
+    'ADF':      { type: 'text',  q: '범위',      need: false, ex: '전체 · 분리패드 · 픽업롤러' },
+    '급지롤러': { type: 'text',  q: '단',        need: false, ex: '1단 · 2단 · 수동급지' }
+  };
+  var ASSY = '전 컬러 어셈블리';
+  var PD = {};          // 고른 부품의 세부 { 드럼:['검정','파랑'], 보드류:'메인보드' }
+  var WH = [];          // 백오피스 창고 목록
+  var HIT = null;       // 찾은 기기
+  var SHOT = { front: null, part: null };   // { file, url }
+  var BUSY = false, READY = false;
+
+  // ── 켜기 ───────────────────────────────────────────────────────────────────
+  function init() {
+    // 창고만 못 불러온 경우에는 그것만 다시 시도한다 (리스너를 두 번 달면 안 된다)
+    if (READY) { if (!WH.length && sess()) loadWarehouses(); return; }
+    READY = true;
+    var s = sess();
+    if (!s || !s.token) { g('po-login').style.display = 'block'; g('partout-footer').style.display = 'none'; return; }
+    g('po-body').style.display = 'block';
+
+    g('po-parts').innerHTML = PARTS.map(function (p) {
+      return '<div class="chip" data-po-part="' + esc(p) + '">' + esc(p) + '</div>';
+    }).join('');
+    g('po-parts').addEventListener('click', function (e) {
+      var c = e.target.closest('[data-po-part]');
+      if (!c) return;
+      c.classList.toggle('selected');
+      if (!c.classList.contains('selected')) delete PD[c.getAttribute('data-po-part')];
+      drawDetail();
+    });
+
+    g('po-sn').addEventListener('input', debounce(look, 400));
+    g('po-uq').addEventListener('input', debounce(lookSite, 400));
+    g('po-move').addEventListener('click', function (e) {
+      var c = e.target.closest('.chip');
+      if (!c) return;
+      [].slice.call(g('po-move').children).forEach(function (x) { x.classList.remove('selected'); });
+      c.classList.add('selected');
+    });
+
+    bindShot('front'); bindShot('part');
+    g('btn-po-submit').onclick = save;
+    loadWarehouses();
+  }
+
+  function debounce(fn, ms) {
+    var t = null;
+    return function () { clearTimeout(t); t = setTimeout(fn, ms); };
+  }
+
+  // ── 창고 — 백오피스에 실제로 있는 것만 쓴다 ────────────────────────────────
+  function loadWarehouses() {
+    g('po-move').innerHTML = '<span style="font-size:12.5px;color:#a0aec0">창고 목록을 불러오는 중…</span>';
+    api('/api/part-removal?scope=warehouses').then(function (r) {
+      if (!r.ok || !r.data || !r.data.ok || !Array.isArray(r.data.rows)) {
+        g('po-move').innerHTML = '<span style="font-size:12.5px;color:#c53030">'
+          + '창고 목록을 불러오지 못했습니다 — 잠시 뒤 탭을 다시 눌러 주세요</span>';
+        WH = [];              // 다시 들어오면 한 번 더 시도한다
+        return;
+      }
+      WH = r.data.rows;
+      drawWh();
+    });
+  }
+  function drawWh() {
+    if (!WH.length) return;
+    var home = HIT ? HIT.warehouse : '';
+    var cur = whValue();
+    g('po-move').innerHTML = WH.map(function (w) {
+      var isHome = (w.name === home);
+      var on = cur ? (cur === w.name) : isHome;
+      return '<div class="chip' + (isHome ? ' home' : '') + (on ? ' selected' : '') + '">'
+           + esc(w.name) + (isHome ? ' (원래 자리)' : '') + '</div>';
+    }).join('');
+  }
+  function whValue() {
+    var e = g('po-move').querySelector('.chip.selected');
+    return e ? e.textContent.trim().replace(/\s*\(원래 자리\)$/, '') : '';
+  }
+
+  // ── 기기 찾기 ──────────────────────────────────────────────────────────────
+  function look() {
+    var v = g('po-sn').value.trim(), f = g('po-found');
+    HIT = null;
+    if (!v) { f.className = 'po-found'; drawWh(); return; }
+    f.className = 'po-found on';
+    f.innerHTML = '찾는 중…';
+    api('/api/part-removal?scope=lookup&q=' + encodeURIComponent(v)).then(function (r) {
+      if (g('po-sn').value.trim() !== v) return;        // 그새 다시 쳤으면 버린다
+      var d = r.data || {};
+      if (!r.ok || !d.ok) {
+        f.className = 'po-found on ng';
+        f.innerHTML = esc(d.error || '조회에 실패했습니다');
+        drawWh(); return;
+      }
+      if (!d.found) {
+        f.className = 'po-found on ng';
+        f.innerHTML = '백오피스 재고에서 찾지 못했습니다 — 시리얼·자산번호를 확인해 주세요';
+        drawWh(); return;
+      }
+      HIT = d.machine;
+      var open = Array.isArray(d.open) ? d.open : [];
+      f.className = 'po-found on';
+      f.innerHTML = '<b>' + esc(HIT.model) + '</b>' + (HIT.maker ? ' · ' + esc(HIT.maker) : '')
+        + '<br>' + esc(HIT.asset || '자산번호 없음') + ' · ' + esc(HIT.serial)
+        + '<br>현재 <b>' + esc(HIT.warehouse || '창고 없음') + '</b>'
+        + (HIT.status ? ' · ' + esc(HIT.status) : '')
+        + (open.length
+            ? '<div class="po-warn">⚠ 아직 안 되돌린 취외 ' + open.length + '건<br>'
+              + open.map(function (o) {
+                  return esc((Array.isArray(o.parts) ? o.parts.join(' · ') : '') + ' · '
+                           + (o.taken_by || '') + ' · ' + (o.taken_at || ''));
+                }).join('<br>') + '</div>'
+            : '');
+      drawWh();         // 원래 창고를 초록으로 짚고 기본 선택
+      drawDetail();     // 로스 안내가 제조사에 따라 달라진다
+    });
+  }
+
+  // ── 사용처(부품을 끼운 기기) — 찾아도 모든 칸을 고쳐 쓸 수 있다 ────────────
+  function lookSite() {
+    var v = g('po-uq').value.trim(), f = g('po-ufound');
+    if (!v) { f.innerHTML = ''; return; }
+    f.innerHTML = '<span style="color:#a0aec0">찾는 중…</span>';
+    var isAsset = /^[A-Za-z]\d{3,}$/.test(v);
+    fetch('/api/asset?' + (isAsset ? 'asset_no=' : 'serial=') + encodeURIComponent(v))
+      .then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (j) {
+        if (g('po-uq').value.trim() !== v) return;
+        // ERP 응답은 { asset:{asset_no,model,device_sn}, client:{business_name} } 모양이다
+        var a = (j && j.asset) || {}, c = (j && j.client) || {};
+        if (!j || j.error || (!a.model && !c.business_name)) {
+          f.innerHTML = '<span style="color:#c53030">찾지 못했습니다 — 아래 칸에 직접 적어 주세요</span>';
+          return;
+        }
+        f.innerHTML = '<span style="color:#276749">✓ 찾았습니다 — 아래를 채웠습니다. 다르면 고쳐 주세요</span>';
+        if (c.business_name) g('po-uco').value = c.business_name;
+        if (a.model)         g('po-umodel').value = a.model;
+        // 자산번호가 '미부착' 같은 글자면 칸에 넣지 않는다 (기존 폼과 같은 규칙)
+        var an = String(a.asset_no == null ? '' : a.asset_no).trim();
+        if (an && /^[A-Za-z]?\d{3,}$/.test(an.replace(/\s/g, ''))) g('po-uasset').value = an;
+        if (a.device_sn)     g('po-usn').value = a.device_sn;
+      })
+      .catch(function () {
+        f.innerHTML = '<span style="color:#c53030">찾지 못했습니다 — 아래 칸에 직접 적어 주세요</span>';
+      });
+  }
+
+  // ── 고른 부품마다 '정확히 무엇인지' 묻는 칸 ────────────────────────────────
+  function picked() {
+    return [].slice.call(g('po-parts').querySelectorAll('.chip.selected'))
+             .map(function (c) { return c.getAttribute('data-po-part'); });
+  }
+  function drawDetail() {
+    var h = '';
+    picked().forEach(function (p) {
+      var d = DETAIL[p];
+      if (!d) return;
+      var head = '<div class="po-det' + (d.need ? ' need' : '') + '"><div class="ph">'
+               + esc(p) + ' — ' + esc(d.q) + (d.need ? '<span class="r">*</span>' : '') + '</div>';
+      if (d.type === 'color') {
+        var cur = Array.isArray(PD[p]) ? PD[p] : [];
+        h += head + '<div class="chips">' + COLORS.map(function (c) {
+               return '<div class="po-cchip' + (cur.indexOf(c.n) >= 0 ? ' on' : '') + '"'
+                    + ' data-po-color="' + esc(p) + '|' + esc(c.n) + '">'
+                    + '<i style="background:' + c.c + '"></i>' + c.n + ' (' + c.k + ')</div>';
+             }).join('') + '</div><div class="po-exd">취외한 색 모두 선택</div></div>';
+      } else if (d.type === 'ross') {
+        var b = HIT ? (HIT.maker || '') : '';
+        var assy = /삼성|신도/.test(b), lph = /제록스|후지/.test(b);
+        var cr = Array.isArray(PD[p]) ? PD[p] : [];
+        h += head
+          + '<div class="chips"><div class="po-cchip' + (cr.indexOf(ASSY) >= 0 ? ' on' : '') + '"'
+          + ' data-po-ross="' + esc(ASSY) + '"><i style="background:#718096"></i>' + ASSY + '</div></div>'
+          + '<div class="po-exd" style="margin:9px 0 7px">컬러별 LPH인 경우 — 취외한 색 선택</div>'
+          + '<div class="chips">' + COLORS.map(function (c) {
+                var v = 'LPH ' + c.n;
+                return '<div class="po-cchip' + (cr.indexOf(v) >= 0 ? ' on' : '') + '"'
+                     + ' data-po-ross="' + esc(v) + '"><i style="background:' + c.c + '"></i>'
+                     + 'LPH ' + c.n + ' (' + c.k + ')</div>';
+              }).join('') + '</div>'
+          + '<div class="po-exd" style="margin-top:8px">'
+          + (assy ? '<b style="color:#2f855a">' + esc(b) + '</b> — 전 컬러 통합 어셈블리'
+            : lph ? '<b style="color:#c53030">' + esc(b) + '</b> — 컬러별 LPH · 취외한 색 반드시 선택'
+                  : '삼성·신도리코는 통합 어셈블리 · 후지제록스·후지필름은 컬러별 LPH')
+          + '</div></div>';
+      } else {
+        h += head + '<input type="text" value="' + esc(PD[p] || '') + '"'
+           + ' data-po-text="' + esc(p) + '" placeholder="' + esc(d.ex || '') + '"></div>';
+      }
+    });
+    g('po-pdet').innerHTML = h;
+  }
+  g('po-pdet') && g('po-pdet').addEventListener('click', function (e) {
+    var c = e.target.closest('[data-po-color]');
+    if (c) { var a = c.getAttribute('data-po-color').split('|'); pickColor(a[0], a[1]); return; }
+    var r = e.target.closest('[data-po-ross]');
+    if (r) { pickRoss(r.getAttribute('data-po-ross')); }
+  });
+  g('po-pdet') && g('po-pdet').addEventListener('input', function (e) {
+    var t = e.target.closest('[data-po-text]');
+    if (t) PD[t.getAttribute('data-po-text')] = t.value;
+  });
+  function pickColor(p, name) {
+    if (!Array.isArray(PD[p])) PD[p] = [];
+    var i = PD[p].indexOf(name);
+    if (i >= 0) PD[p].splice(i, 1); else PD[p].push(name);
+    var o = COLORS.map(function (c) { return c.n; });              // 늘 검정·파랑·빨강·노랑 차례
+    PD[p].sort(function (a, b) { return o.indexOf(a) - o.indexOf(b); });
+    drawDetail();
+  }
+  // 로스 — 통합 어셈블리와 LPH 색상은 같이 고를 수 없다
+  function pickRoss(v) {
+    var arr = Array.isArray(PD['로스']) ? PD['로스'] : [];
+    if (v === ASSY) {
+      PD['로스'] = (arr.indexOf(ASSY) >= 0) ? [] : [ASSY];
+    } else {
+      arr = arr.filter(function (x) { return x !== ASSY; });
+      var i = arr.indexOf(v);
+      if (i >= 0) arr.splice(i, 1); else arr.push(v);
+      var o = COLORS.map(function (c) { return 'LPH ' + c.n; });
+      arr.sort(function (a, b) { return o.indexOf(a) - o.indexOf(b); });
+      PD['로스'] = arr;
+    }
+    drawDetail();
+  }
+  // 부품 이름에 세부를 붙여 한 줄로 — 예: 드럼(검정·파랑), 보드류(메인보드)
+  function partText(p) {
+    var d = DETAIL[p], v = PD[p], t = '';
+    if (d && (d.type === 'color' || d.type === 'ross')) t = Array.isArray(v) ? v.join('·') : '';
+    else t = String(v == null ? '' : v).trim();
+    return { full: t ? p + '(' + t + ')' : p, detail: t };
+  }
+
+  // ── 사진 ───────────────────────────────────────────────────────────────────
+  function bindShot(k) {
+    var box = g('po-shot-' + k), file = g('po-file-' + k);
+    box.onclick = function () { file.click(); };
+    file.onchange = function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      SHOT[k] = { file: f, url: null };
+      g('po-ico-' + k).textContent = '✅';
+      g('po-txt-' + k).textContent = f.name + ' — 다시 누르면 바꿉니다';
+      box.className = 'po-shot done';
+    };
+  }
+  // 폰 사진은 그대로 올리면 너무 커서 느리다 — 긴 변 1600px 로 줄인다
+  function shrink(file) {
+    return new Promise(function (res) {
+      try {
+        var img = new Image(), url = URL.createObjectURL(file);
+        img.onload = function () {
+          try {
+            var mx = 1600, w = img.width, h = img.height;
+            var s = Math.min(1, mx / Math.max(w, h));
+            var cv = document.createElement('canvas');
+            cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            URL.revokeObjectURL(url);
+            res({ b64: cv.toDataURL('image/jpeg', 0.8).split(',')[1] || '', mime: 'image/jpeg' });
+          } catch (e) { URL.revokeObjectURL(url); res(null); }
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); res(null); };
+        img.src = url;
+      } catch (e) { res(null); }
+    });
+  }
+  function rawB64(file) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onload = function () { res(String(fr.result).split(',')[1] || ''); };
+      fr.onerror = rej;
+      fr.readAsDataURL(file);
+    });
+  }
+  async function upload(file) {
+    var small = await shrink(file);
+    var b64 = small ? small.b64 : await rawB64(file);
+    var mime = small ? small.mime : (file.type || 'image/jpeg');
+    var r = await fetch(RB_DRIVE_URL, {
+      method: 'POST', redirect: 'follow',
+      body: JSON.stringify({ files: [{ name: file.name || 'photo.jpg', mimeType: mime, type: 'photo', base64: b64 }] })
+    });
+    var j = await r.json();
+    if (j && j.ok && j.urls && j.urls[0]) return j.urls[0];
+    throw new Error('사진을 올리지 못했습니다');
+  }
+
+  // ── 등록 ───────────────────────────────────────────────────────────────────
+  function msg(cls, html) {
+    var m = g('po-miss');
+    m.className = 'po-miss on' + (cls ? ' ' + cls : '');
+    m.innerHTML = html;
+    m.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function busy(on, text) {
+    BUSY = on;
+    var b = g('btn-po-submit');
+    b.disabled = on;
+    b.style.opacity = on ? '.6' : '';
+    b.textContent = on ? text : '⚙ 취외 등록';
+  }
+
+  async function save() {
+    if (BUSY) return;
+    var err = [];
+    if (!HIT) err.push('취외 기기 — 시리얼이나 자산번호를 찾지 못했습니다');
+
+    var ps = [];
+    picked().forEach(function (p) {
+      var d = DETAIL[p], t = partText(p);
+      if (d && d.need && !t.detail) err.push(p + ' — ' + d.q + ' (안 적으면 나중에 주문을 못 합니다)');
+      ps.push(t.full);
+    });
+    var etc = g('po-etc').value.trim();
+    if (etc) ps = ps.concat(etc.split(',').map(function (s) { return s.trim(); }).filter(Boolean));
+    if (!ps.length) err.push('취외 부품 — 1개 이상 선택');
+
+    var wh = whValue();
+    if (!wh) err.push('보관 위치 — 창고 선택');
+
+    var uco = g('po-uco').value.trim(), umodel = g('po-umodel').value.trim();
+    if (!uco)    err.push('사용처 — 업체명');
+    if (!umodel) err.push('사용처 — 모델명');
+
+    if (!SHOT.front) err.push('사진 ① 기기 정면');
+    if (!SHOT.part)  err.push('사진 ② 취외 부품');
+
+    if (err.length) {
+      msg('', '<b>누락 ' + err.length + '건</b><br>· ' + err.map(esc).join('<br>· '));
+      return;
+    }
+    g('po-miss').className = 'po-miss';
+
+    try {
+      busy(true, '사진 1/2 올리는 중…');
+      if (!SHOT.front.url) SHOT.front.url = await upload(SHOT.front.file);
+      busy(true, '사진 2/2 올리는 중…');
+      if (!SHOT.part.url)  SHOT.part.url  = await upload(SHOT.part.file);
+    } catch (e) {
+      busy(false);
+      msg('', '<b>사진을 올리지 못했습니다</b><br>' + esc(e && e.message ? e.message : e)
+            + '<br>잠시 뒤 다시 눌러 주세요 — 적은 내용은 그대로 있습니다');
+      return;
+    }
+
+    busy(true, '등록하는 중…');
+    var r = await api('/api/part-removal', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'add',
+        serial: HIT.serial, asset: HIT.asset,
+        parts: ps,
+        movedWarehouse: wh,
+        useCo: uco, useModel: umodel,
+        useAsset: g('po-uasset').value.trim(), useSerial: g('po-usn').value.trim(),
+        photoFront: SHOT.front.url, photoPart: SHOT.part.url
+      })
+    });
+    busy(false);
+
+    var d = r.data || {};
+    if (!r.ok || !d.ok) {
+      msg('', '<b>등록하지 못했습니다</b><br>' + esc(d.error || ('응답 ' + (r.ok ? '내용 없음' : '오류'))));
+      return;
+    }
+
+    var moved = (wh && wh !== (HIT.warehouse || ''));
+    var head = '<b>✅ 취외 등록 완료</b><br>'
+             + esc(HIT.model) + ' · ' + esc(HIT.asset || HIT.serial) + '<br>'
+             + '취외 부품 — ' + esc(ps.join(' · ')) + '<br>'
+             + '상품화 완료 재고에서 빠지고 백오피스 「부품취외」로 잡힙니다';
+    if (d.moveError) {
+      msg('warn', head + '<div style="margin-top:9px;padding-top:9px;border-top:1px dashed #fbd38d">'
+        + '<b>다만 창고는 옮기지 못했습니다</b><br>' + esc(d.moveError)
+        + '<br>백오피스에서 창고를 직접 「' + esc(wh) + '」로 바꿔 주세요</div>');
+    } else {
+      msg('ok', head + (moved ? '<br>창고 — <b>' + esc(HIT.warehouse || '없음') + ' → ' + esc(wh) + '</b>' : ''));
+    }
+    reset();
+  }
+
+  function reset() {
+    ['po-sn', 'po-etc', 'po-uq', 'po-uco', 'po-umodel', 'po-uasset', 'po-usn']
+      .forEach(function (id) { g(id).value = ''; });
+    g('po-ufound').innerHTML = '';
+    g('po-found').className = 'po-found';
+    [].slice.call(g('po-parts').querySelectorAll('.chip.selected'))
+      .forEach(function (c) { c.classList.remove('selected'); });
+    PD = {}; drawDetail();
+    ['front', 'part'].forEach(function (k) {
+      SHOT[k] = null;
+      g('po-file-' + k).value = '';
+      g('po-ico-' + k).textContent = '📷';
+      g('po-txt-' + k).textContent = (k === 'front') ? '자산번호가 읽히게' : '빼낸 부품 전체';
+      g('po-shot-' + k).className = 'po-shot';
+    });
+    HIT = null; drawWh();
+  }
+})();
+</script>
+<!-- ▲▲ 부품취외 끝 ▲▲ -->
 <!-- build 2026-11-24 18:57 -->
 </body>
 </html>
